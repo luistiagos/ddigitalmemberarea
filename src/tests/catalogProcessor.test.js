@@ -9,6 +9,11 @@ import {
   hydrateGroupedCatalog,
   computePopularityScore,
   extractReleaseRegions,
+  ARCHIVE_PROXY_URL,
+  isArchiveOrgUrl,
+  isHuggingFaceUrl,
+  toAccessibleDownloadUrl,
+  resolveVersionDownloadLink,
 } from '../pages/access/utils/catalogProcessor.js';
 
 test('getBaseTitle - strips file extension and tags', () => {
@@ -228,4 +233,79 @@ test('isCompatibleForCoverMerge - regra de regiao: franquia de mod e prefixo cur
   assert.equal(isCompatibleForCoverMerge('Ys 2', 'Ys 2 Special',
     regions(['Ys 2', ['JP']], ['Ys 2 Special', ['KR']])), false,
     'prefixo com menos de 6 caracteres');
+});
+
+test('toAccessibleDownloadUrl - encaminha archive.org pelo proxy autenticado e preserva outros hosts', () => {
+  assert.equal(isArchiveOrgUrl('https://archive.org/download/psvita/Game.zip'), true);
+  assert.equal(isArchiveOrgUrl('https://ia801405.us.archive.org/23/items/psvita/Game.zip'), true);
+  assert.equal(isArchiveOrgUrl('https://archive.org.evil.com/download/psvita/Game.zip'), false);
+  assert.equal(isArchiveOrgUrl('ftp://archive.org/download/psvita/Game.zip'), false);
+  assert.equal(isHuggingFaceUrl('https://huggingface.co/datasets/luistiagos/roms/resolve/main/ps2/Game.chd'), true);
+
+  const rawArchive = 'https://archive.org/download/psvita/%23KILLALLZOMBIES%20%5BPCSE00965%5D.zip';
+  assert.equal(
+    toAccessibleDownloadUrl(rawArchive),
+    `${ARCHIVE_PROXY_URL}?url=${encodeURIComponent(rawArchive)}`
+  );
+
+  const hfUrl = 'https://huggingface.co/datasets/luistiagos/roms/resolve/main/ps2/Game.chd';
+  assert.equal(toAccessibleDownloadUrl(hfUrl), hfUrl);
+  assert.equal(toAccessibleDownloadUrl('#'), '#');
+  assert.equal(toAccessibleDownloadUrl(''), '#');
+  assert.equal(resolveVersionDownloadLink([{ link: rawArchive }], 0), toAccessibleDownloadUrl(rawArchive));
+});
+
+test('processAndGroupEntries e hydrateGroupedCatalog - priorizam HuggingFace antes de Archive.org sem quebrar PT-BR nem multi-disco', () => {
+  const grouped = processAndGroupEntries([
+    {
+      path: 'ps2/God of War (USA).iso',
+      size: '4000000000',
+      link: 'https://archive.org/download/ps2_redump/God%20of%20War%20(USA).iso',
+      cover2d_url: 'https://cdn/gow.png',
+    },
+    {
+      path: 'ps2/God of War (USA).chd',
+      size: '2500000000',
+      link: 'https://huggingface.co/datasets/luistiagos/roms/resolve/main/ps2/God%20of%20War%20(USA).chd',
+      cover2d_url: 'https://cdn/gow.png',
+    },
+  ], { id: 'ps2', mnemonic: 'ps2' });
+
+  assert.equal(grouped.length, 1);
+  assert.ok(grouped[0].versions[0].link.startsWith('https://huggingface.co/'));
+  assert.ok(grouped[0].versions[1].link.startsWith('https://archive.org/'));
+  assert.equal(resolveVersionDownloadLink(grouped[0].versions, 0), grouped[0].versions[0].link);
+  assert.equal(
+    resolveVersionDownloadLink(grouped[0].versions, 1),
+    `${ARCHIVE_PROXY_URL}?url=${encodeURIComponent(grouped[0].versions[1].link)}`
+  );
+
+  // Cache legado em IndexedDB com archive.org primeiro também é reordenado na hidratação
+  const staleCache = [
+    {
+      ...grouped[0],
+      versions: [grouped[0].versions[1], grouped[0].versions[0]],
+      discs: [],
+      regions: ['USA'],
+    },
+  ];
+  const hydrated = hydrateGroupedCatalog(staleCache, { id: 'ps2', mnemonic: 'ps2' });
+  assert.ok(hydrated[0].versions[0].link.startsWith('https://huggingface.co/'));
+
+  // PT-BR continua primeiro mesmo quando Archive.org
+  const ptbrFirst = processAndGroupEntries([
+    {
+      path: 'ps2/Silent Hill 2 (USA).chd',
+      link: 'https://huggingface.co/datasets/luistiagos/roms/resolve/main/ps2/sh2.chd',
+      cover2d_url: 'https://cdn/sh2.png',
+    },
+    {
+      path: 'ps2/Silent Hill 2 (Brasil) (Traduzido).iso',
+      link: 'https://archive.org/download/ps2_br/sh2_br.iso',
+      cover2d_url: 'https://cdn/sh2.png',
+    },
+  ], { id: 'ps2', mnemonic: 'ps2' });
+  assert.equal(ptbrFirst[0].versions[0].isPTBR, true);
+  assert.ok(ptbrFirst[0].versions[0].link.startsWith('https://archive.org/'));
+  assert.ok(resolveVersionDownloadLink(ptbrFirst[0].versions, 0).startsWith(`${ARCHIVE_PROXY_URL}?url=`));
 });

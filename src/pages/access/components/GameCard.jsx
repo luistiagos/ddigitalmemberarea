@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Download, Disc3, Layers } from 'lucide-react';
+import { toAccessibleDownloadUrl } from '../utils/catalogProcessor';
 
 export function GameCard({ game, platform, viewMode, onSelectGame }) {
   const [imgError, setImgError] = useState(false);
 
   const primaryVersion = game.versions?.[0] || {};
-  const downloadLink = primaryVersion.link || '#';
+  const downloadLink = toAccessibleDownloadUrl(primaryVersion.link || '#');
   const consoleName = platform?.shortName || 'OFICIAL';
   const caseClass = platform?.caseClass || 'case-ps2';
 

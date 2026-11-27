@@ -12,6 +12,9 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 import api from '../services/api.js';
 import { PlatformCatalog } from '../pages/access/PlatformCatalog.jsx';
 import { AcessoHub } from '../pages/access/AcessoHub.jsx';
+import { GameCard } from '../pages/access/components/GameCard.jsx';
+import { GameModal } from '../pages/access/components/GameModal.jsx';
+import { ARCHIVE_PROXY_URL } from '../pages/access/utils/catalogProcessor.js';
 
 const CATALOG = '/acesso/ps2';
 const HUB = '/acesso';
@@ -137,4 +140,39 @@ test('catalogo: sucesso sem o sistema mostra "Acesso Restrito" e nao vai a telem
   await screen.findByText('Acesso Restrito');
   assert.equal(screen.queryByText('Tentar Novamente'), null);
   assert.equal(telemetry.length, 0);
+});
+
+test('GameCard e GameModal: links do Archive.org usam o proxy autenticado e links diretos nao sao alterados', async (t) => {
+  t.after(() => cleanup());
+  const rawArchive = 'https://archive.org/download/psvita/Game.zip';
+  const expectedProxy = `${ARCHIVE_PROXY_URL}?url=${encodeURIComponent(rawArchive)}`;
+  const rawHf = 'https://huggingface.co/datasets/luistiagos/roms/resolve/main/ps2/Game.chd';
+
+  const archiveGame = {
+    id: 'psvita_game',
+    displayTitle: 'Game Vita',
+    bestSizeFormatted: '100 MB',
+    versions: [{ rawPath: 'psvita/Game.zip', link: rawArchive, sizeFormatted: '100 MB', format: 'ZIP', region: 'USA' }],
+  };
+  const platform = { id: 'psvita', shortName: 'PS Vita', name: 'PlayStation Vita', caseClass: 'case-psvita' };
+
+  render(h(GameCard, { game: archiveGame, platform, viewMode: 'grid', onSelectGame: () => {} }));
+  const cardLink = screen.getByTitle('Baixar Game Vita');
+  assert.equal(cardLink.getAttribute('href'), expectedProxy);
+  cleanup();
+
+  const mixedGame = {
+    id: 'ps2_game',
+    displayTitle: 'Game PS2',
+    bestSizeFormatted: '2 GB',
+    versions: [
+      { rawPath: 'ps2/Game.chd', link: rawHf, sizeFormatted: '2 GB', format: 'CHD', region: 'USA' },
+      { rawPath: 'ps2/Game.iso', link: rawArchive, sizeFormatted: '4 GB', format: 'ISO', region: 'USA' },
+    ],
+  };
+  render(h(GameModal, { game: mixedGame, platform, onClose: () => {}, onShowToast: () => {} }));
+  const modalBtn = screen.getByText(/Baixar Jogo/).closest('a');
+  assert.equal(modalBtn.getAttribute('href'), rawHf);
+  fireEvent.click(screen.getByText('ps2/Game.iso'));
+  assert.equal(modalBtn.getAttribute('href'), expectedProxy);
 });

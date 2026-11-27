@@ -234,10 +234,75 @@ export function resolveCoverUrl(entry) {
   return null;
 }
 
+export const ARCHIVE_PROXY_URL = 'https://emuladores.pythonanywhere.com/api/proxy/archive';
+
+export function isArchiveOrgUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === 'archive.org' || host.endsWith('.archive.org');
+  } catch {
+    return false;
+  }
+}
+
+export function isHuggingFaceUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === 'huggingface.co' || host.endsWith('.huggingface.co') || host === 'hf.co';
+  } catch {
+    return false;
+  }
+}
+
+export function toAccessibleDownloadUrl(url) {
+  if (!url || typeof url !== 'string') return '#';
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === '#') return '#';
+  if (isArchiveOrgUrl(trimmed)) {
+    return `${ARCHIVE_PROXY_URL}?url=${encodeURIComponent(trimmed)}`;
+  }
+  return trimmed;
+}
+
+export function getDownloadHostPriority(url) {
+  if (isHuggingFaceUrl(url)) return 0;
+  if (isArchiveOrgUrl(url)) return 2;
+  return 1;
+}
+
+function getDiscSortRank(disc) {
+  if (!disc || typeof disc !== 'string') return Number.MAX_SAFE_INTEGER;
+  const m = disc.match(/(\d+)/);
+  return m ? Number(m[1]) : Number.MAX_SAFE_INTEGER;
+}
+
+export function sortGroupVersions(versions, discsCount = 0) {
+  if (!Array.isArray(versions) || versions.length <= 1) return versions || [];
+  return [...versions].sort((a, b) => {
+    const ptA = a?.isPTBR ? 0 : 1;
+    const ptB = b?.isPTBR ? 0 : 1;
+    if (ptA !== ptB) return ptA - ptB;
+
+    if (discsCount > 1) {
+      const discA = getDiscSortRank(a?.disc);
+      const discB = getDiscSortRank(b?.disc);
+      if (discA !== discB) return discA - discB;
+    }
+
+    return getDownloadHostPriority(a?.link) - getDownloadHostPriority(b?.link);
+  });
+}
+
 export function resolveVersionDownloadLink(versions, selectedVersionIdx = 0) {
   if (!Array.isArray(versions) || versions.length === 0) return '#';
   const currentVersion = versions[selectedVersionIdx] || versions[0] || {};
-  return currentVersion.link || versions[0]?.link || '#';
+  return toAccessibleDownloadUrl(currentVersion.link || versions[0]?.link || '#');
 }
 
 export function getCoverKey(url) {
@@ -465,21 +530,24 @@ export function processAndGroupEntries(rawEntries, platform) {
     const { _titleKeys, _merged, _mergedInto, ...cleanGroup } = g;
     const discsArr = Array.from(cleanGroup.discs);
     const regionsArr = Array.from(cleanGroup.regions);
+    const orderedVersions = sortGroupVersions(cleanGroup.versions, discsArr.length);
 
     const score = computePopularityScore(
       cleanGroup.displayTitle,
       cleanGroup.rawPrimaryPath,
-      cleanGroup.versions.length,
+      orderedVersions.length,
       cleanGroup.hasCover,
       cleanGroup.isPTBR
     );
 
     return {
       ...cleanGroup,
+      versions: orderedVersions,
+      bestSizeFormatted: orderedVersions[0]?.sizeFormatted || cleanGroup.bestSizeFormatted,
       discsCount: discsArr.length,
       discsLabel: discsArr.length > 1 ? `${discsArr.length} Discos` : '',
-      versionsCount: cleanGroup.versions.length,
-      versionsLabel: cleanGroup.versions.length > 1 ? `${cleanGroup.versions.length} Versões` : '',
+      versionsCount: orderedVersions.length,
+      versionsLabel: orderedVersions.length > 1 ? `${orderedVersions.length} Versões` : '',
       regionsLabel: regionsArr.join(', '),
       popularityScore: score,
     };
@@ -514,11 +582,15 @@ export function hydrateGroupedCatalog(cachedData, platform) {
   if (!isGroupedCatalogCache(cachedData)) {
     return processAndGroupEntries(cachedData, platform);
   }
-  return cachedData.map((g) => ({
-    ...g,
-    discs: g.discs instanceof Set ? g.discs : new Set(Array.isArray(g.discs) ? g.discs : []),
-    regions: g.regions instanceof Set ? g.regions : new Set(Array.isArray(g.regions) ? g.regions : []),
-  }));
+  return cachedData.map((g) => {
+    const discs = g.discs instanceof Set ? g.discs : new Set(Array.isArray(g.discs) ? g.discs : []);
+    return {
+      ...g,
+      versions: sortGroupVersions(g.versions, discs.size),
+      discs,
+      regions: g.regions instanceof Set ? g.regions : new Set(Array.isArray(g.regions) ? g.regions : []),
+    };
+  });
 }
 
 /**
