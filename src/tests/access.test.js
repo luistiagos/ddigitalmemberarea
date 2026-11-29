@@ -467,3 +467,52 @@ test('test_acesso_css_mobile_games_grid_fits_multiple_cards_per_row', () => {
   const lastBtnBaseIdx = css.lastIndexOf('.game-btn-download:hover');
   assert.ok(mobileOverrideIdx > lastBtnBaseIdx && lastBtnBaseIdx !== -1, '@media (max-width: 639px) deve ficar apos as regras base na cascata');
 });
+
+// docs/modules/area-membros/bugs/2026-11-29-catalogo-acesso-mame-vazio-sem-juntar-os-dois-romsets.md
+test('test_mame_junta_mame2003plus_e_mame289_no_manifesto', async () => {
+  const mame = ALL_PLATFORMS.find((p) => p.id === 'mame');
+  assert.deepEqual(mame.sourceMnemonics, ['mame2003Plus', 'mame289']);
+  assert.equal(isPlatformEntitled(mame, ['mame']), true, 'o direito mame continua abrindo /acesso/mame');
+
+  assert.deepEqual(buildManifestPayload(['mame2003Plus', 'mame289']), {
+    mnemonicos: [{ name: 'mame2003Plus' }, { name: 'mame289' }],
+  });
+  assert.deepEqual(buildManifestPayload('ps2'), { mnemonicos: [{ name: 'ps2' }] }, 'string segue igual');
+
+  const originalPost = axios.post;
+  let sentPayload = null;
+  let calls = 0;
+  axios.post = async (url, data) => {
+    calls += 1;
+    sentPayload = data;
+    return { data: { entries: [] } };
+  };
+  try {
+    await getPlatformManifest(mame.sourceMnemonics || mame.mnemonic);
+    assert.equal(calls, 1, 'os dois romsets vem numa chamada so');
+    assert.deepEqual(sentPayload, { mnemonicos: [{ name: 'mame2003Plus' }, { name: 'mame289' }] });
+    assert.deepEqual(await getPlatformManifest([]), [], 'lista vazia nao chama a API');
+    assert.equal(calls, 1);
+  } finally {
+    axios.post = originalPost;
+  }
+});
+
+test('test_mame_versao_de_cada_romset_leva_rotulo', () => {
+  const mame = ALL_PLATFORMS.find((p) => p.id === 'mame');
+  const cover = 'https://adb.arcadeitalia.net/?mame=sf2&type=flyer&resize=0';
+  const entries = [
+    { path: 'sf2.zip', name: 'Street Fighter II: The World Warrior (World 910522)', manifest_path: 'mame2003Plus/sf2.zip', cover2d_url: cover, link: 'https://dl/2003/sf2.zip' },
+    { path: 'sf2.zip', name: 'Street Fighter II: The World Warrior (World 910522)', manifest_path: 'mame289/sf2.zip', cover2d_url: cover, link: 'https://dl/289/sf2.zip' },
+    { path: '005.zip', name: '005', manifest_path: 'mame289/005.zip', link: 'https://dl/289/005.zip' },
+  ];
+  const grouped = processAndGroupEntries(entries, mame);
+  assert.equal(grouped.length, 2);
+  const sf2 = grouped.find((g) => g.versions.some((v) => v.rawPath === 'sf2.zip'));
+  assert.equal(sf2.versions.length, 2, 'o mesmo jogo nos dois romsets e um card com duas versoes');
+  assert.deepEqual(sf2.versions.map((v) => v.sourceLabel).sort(), ['MAME 0.289', 'MAME 2003+']);
+
+  // Plataforma sem sourceLabels nao ganha rotulo
+  const cps2 = processAndGroupEntries([{ path: 'sfa3.zip', name: 'Street Fighter Alpha 3', manifest_path: 'cps2/sfa3.zip' }], { id: 'cps2', mnemonic: 'cps2' });
+  assert.equal(cps2[0].versions[0].sourceLabel, '');
+});

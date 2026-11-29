@@ -83,7 +83,8 @@ export function PlatformCatalog() {
           setCachedCatalog(platform.id, grouped);
         }
       } else {
-        const entries = await getPlatformManifest(platform.mnemonic);
+        // Plataforma que junta romsets (MAME) pede todos numa chamada; as demais, o proprio mnemonico.
+        const entries = await getPlatformManifest(platform.sourceMnemonics || platform.mnemonic);
         setRawGames(entries || []);
         grouped = await processAndGroupEntriesAsync(entries || [], platform);
         if (grouped.length > 0) {

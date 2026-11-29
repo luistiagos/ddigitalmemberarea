@@ -424,9 +424,13 @@ export function processAndGroupEntries(rawEntries, platform) {
     const region = extractRegion(rawPath);
     const disc = extractDisc(rawPath);
     const isPTBR = region === 'Brasil' || /\b(Brasil|PT-BR|Dublado|Legendado|Traduzido|Bomba Patch)\b/i.test(rawPath);
+    // Plataforma que junta romsets: o mesmo sf2.zip existe nos dois, e so o romset distingue as versoes.
+    const sourceMnemonic = (entry.manifest_path || '').split('/')[0];
+    const sourceLabel = platform?.sourceLabels?.[sourceMnemonic] || '';
 
     const versionData = {
       rawPath,
+      sourceLabel,
       sizeFormatted: formatBytes(entry.size),
       sizeBytes: parseFloat(entry.size) || 0,
       region: region || 'Global',

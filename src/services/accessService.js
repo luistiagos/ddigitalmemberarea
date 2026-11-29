@@ -35,26 +35,24 @@ export async function getUserEntitledSystems() {
 /**
  * Monta o payload da requisição de manifesto sem restringir colunas `infos`,
  * garantindo que o backend retorne todos os metadados enriquecidos (incluindo `name`).
- * @param {string} mnemonic
+ * Aceita um mnemônico ou uma lista (plataforma que junta romsets, ex.: MAME = mame2003Plus + mame289).
+ * @param {string | string[]} mnemonic
  * @returns {{ mnemonicos: Array<{ name: string }> }}
  */
 export function buildManifestPayload(mnemonic) {
+  const names = (Array.isArray(mnemonic) ? mnemonic : [mnemonic]).filter(Boolean);
   return {
-    mnemonicos: [
-      {
-        name: mnemonic,
-      },
-    ],
+    mnemonicos: names.map((name) => ({ name })),
   };
 }
 
 /**
- * Consulta o manifesto de jogos de um mnemônico/plataforma.
- * @param {string} mnemonic Mnemônico do sistema (ex: 'ps2', 'atomiswave', 'wii')
+ * Consulta o manifesto de jogos de um ou mais mnemônicos.
+ * @param {string | string[]} mnemonic Mnemônico do sistema (ex: 'ps2') ou lista deles
  * @returns {Promise<Array<object>>}
  */
 export async function getPlatformManifest(mnemonic) {
-  if (!mnemonic) return [];
+  if (!mnemonic || (Array.isArray(mnemonic) && mnemonic.filter(Boolean).length === 0)) return [];
 
   const payload = buildManifestPayload(mnemonic);
 

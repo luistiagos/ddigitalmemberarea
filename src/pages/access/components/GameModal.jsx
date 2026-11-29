@@ -146,7 +146,7 @@ export function GameModal({ game, platform, onClose, onShowToast }) {
                         }`}
                       >
                         <span className="truncate max-w-[280px]" title={v.rawPath}>
-                          {v.disc ? `${v.disc} — ` : ''}{v.rawPath}
+                          {v.sourceLabel ? `${v.sourceLabel} — ` : ''}{v.disc ? `${v.disc} — ` : ''}{v.rawPath}
                         </span>
                         <span className="text-[11px] shrink-0 font-semibold text-gray-300 ml-2">
                           {v.sizeFormatted || v.format}

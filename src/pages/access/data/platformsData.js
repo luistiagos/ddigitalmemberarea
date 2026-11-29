@@ -1301,8 +1301,10 @@ export const ALL_PLATFORMS = [
     "caseClass": "case-mame",
     "libretro": "",
     "tagline": "O maior acervo de preservação da história dos fliperamas mundiais",
-    "approxCount": "Em atualização",
-    "romCount": 0
+    "sourceMnemonics": ["mame2003Plus", "mame289"],
+    "sourceLabels": { "mame2003Plus": "MAME 2003+", "mame289": "MAME 0.289" },
+    "approxCount": "17.202 Jogos",
+    "romCount": 17202
   },
   {
     "id": "mame2003plus",
