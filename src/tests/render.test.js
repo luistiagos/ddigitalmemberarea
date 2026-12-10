@@ -10,6 +10,7 @@ import { createElement as h } from 'react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import api from '../services/api.js';
+import axios from 'axios';
 import { PlatformCatalog } from '../pages/access/PlatformCatalog.jsx';
 import { AcessoHub } from '../pages/access/AcessoHub.jsx';
 import { GameCard } from '../pages/access/components/GameCard.jsx';
@@ -234,4 +235,40 @@ test('GameModal: nome do HF sem caractere codificado mostra o nome sem o aviso',
   assert.ok(screen.getByText('Game.chd', { selector: 'strong' }));
   assert.ok(screen.getByText('Copiar nome'));
   assert.equal(screen.queryByText(/é só renomear/), null);
+});
+
+// docs/modules/area-membros/bugs/2026-12-07-cliente-rgh-baixa-iso-do-catalogo-xbox-360-no-lugar-do-xbox-360-rgh-e-ninguem-avisa.md
+// O catalogo Xbox 360 e de imagens de disco (.iso), que a Aurora nao abre. O aviso sai no banner do
+// proprio catalogo; o link ao Xbox 360 RGH so para quem tem esse direito (o pacote 601100 nao tem).
+for (const [nome, sistemas, comLink] of [
+  ['com o direito ao RGH mostra o aviso e o link', ['xbox360', 'xbox360rgh'], true],
+  ['sem o direito ao RGH mostra o aviso sem o link', ['xbox360'], false],
+]) {
+  test(`catalogo Xbox 360: ${nome}`, async (t) => {
+    setup(t, async () => ({ data: { success: true, systems: sistemas } }));
+    const post = mock.method(axios, 'post', async () => ({ data: { entries: [] } }));
+    t.after(() => post.mock.restore());
+    renderAt('/acesso/xbox360');
+
+    const aviso = await screen.findByRole('note');
+    assert.match(aviso.textContent, /imagens de disco \(\.iso\)/);
+    assert.match(aviso.textContent, /Aurora/);
+    const link = screen.queryByRole('link', { name: 'Abrir o catálogo Xbox 360 RGH' });
+    if (comLink) {
+      assert.ok(link);
+      assert.equal(link.getAttribute('href'), '/acesso/xbox360rgh');
+    } else {
+      assert.equal(link, null);
+    }
+    assert.equal(screen.queryByText('Acesso Restrito'), null);
+  });
+}
+
+test('catalogo Xbox 360 RGH: sem aviso de ISO', async (t) => {
+  setup(t, async () => ({ data: { success: true, systems: ['xbox360rgh'] } }));
+  const post = mock.method(axios, 'post', async () => ({ data: { entries: [] } }));
+  t.after(() => post.mock.restore());
+  renderAt('/acesso/xbox360rgh');
+  await screen.findByText(/formato extraído pronto/);
+  assert.equal(screen.queryByRole('note'), null);
 });

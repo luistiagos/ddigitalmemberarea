@@ -55,7 +55,13 @@ export const ALL_PLATFORMS = [
     "headerBg": "#107c10",
     "caseClass": "case-xbox360",
     "libretro": "Microsoft_-_Xbox_360",
-    "tagline": "Coleção completa dos maiores sucessos da geração Xbox 360",
+    "tagline": "Coleção completa dos maiores sucessos da geração Xbox 360, em imagem de disco (ISO)",
+    "notice": {
+      "text": "Os jogos deste catálogo são imagens de disco (.iso). A Aurora do Xbox 360 desbloqueado (RGH/JTAG) não abre esse arquivo.",
+      "alternative": "xbox360rgh",
+      "alternativeText": "Seu Xbox 360 é RGH com Aurora? Baixe do catálogo Xbox 360 RGH, com os jogos prontos para copiar.",
+      "alternativeLabel": "Abrir o catálogo Xbox 360 RGH"
+    },
     "approxCount": "6.543 Jogos",
     "romCount": 6543
   },

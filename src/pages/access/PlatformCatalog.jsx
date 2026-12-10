@@ -15,6 +15,33 @@ import './acesso.css';
 
 const BATCH_SIZE = 48;
 
+/** Aviso do catalogo (ex.: ISO no Xbox 360). O catalogo alternativo so e oferecido a quem tem
+ * o direito a ele: sem isso, o link levaria a "Acesso Restrito". */
+export function CatalogNotice({ notice, entitledSystems }) {
+  const alt = notice.alternative;
+  const temAlternativa = Boolean(alt) && (entitledSystems || []).some(
+    (s) => String(s).toLowerCase() === alt.toLowerCase());
+  return (
+    <div role="note" className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-100">
+      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
+      <div className="space-y-1.5">
+        <p>{notice.text}</p>
+        {temAlternativa && (
+          <>
+            <p>{notice.alternativeText}</p>
+            <Link
+              to={`/acesso/${alt}`}
+              className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:text-amber-200 underline"
+            >
+              {notice.alternativeLabel}
+            </Link>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function PlatformCatalog() {
   const { platformId } = useParams();
   const location = useLocation();
@@ -26,6 +53,9 @@ export function PlatformCatalog() {
 
   const [authLoading, setAuthLoading] = useState(true);
   const [authStatus, setAuthStatus] = useState('loading');
+  // Os mnemonicos liberados ao cliente (consulta de direitos): o aviso do catalogo so oferece o
+  // catalogo alternativo a quem o tem (bug 2026-12-07-cliente-rgh-baixa-iso-...).
+  const [entitledSystems, setEntitledSystems] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -122,6 +152,7 @@ export function PlatformCatalog() {
       if (!isMountedRef.current) return;
 
       const status = classifyEntitlementResult({ data: entitlementData, platform });
+      setEntitledSystems(Array.isArray(entitlementData?.systems) ? entitlementData.systems : []);
       setAuthStatus(status);
 
       if (status === 'authorized') {
@@ -381,6 +412,9 @@ export function PlatformCatalog() {
             <p className="text-sm text-gray-300 leading-relaxed">
               {platform.tagline}
             </p>
+            {platform.notice && (
+              <CatalogNotice notice={platform.notice} entitledSystems={entitledSystems} />
+            )}
           </div>
         </div>
 
