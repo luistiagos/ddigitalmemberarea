@@ -1,10 +1,15 @@
 import { useState, useEffect } from 'react';
 import { X, Download, Copy, Disc, Check, HardDrive, Globe, Tag } from 'lucide-react';
-import { resolveVersionDownloadLink } from '../utils/catalogProcessor';
+import {
+  resolveVersionDownloadLink,
+  getHfDownloadFileName,
+  toHfSavedFileName,
+} from '../utils/catalogProcessor';
 
 export function GameModal({ game, platform, onClose, onShowToast }) {
   const [selectedVersionIdx, setSelectedVersionIdx] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [nameCopied, setNameCopied] = useState(false);
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
@@ -26,6 +31,30 @@ export function GameModal({ game, platform, onClose, onShowToast }) {
   const currentVersion = versions[selectedVersionIdx] || versions[0] || {};
   const downloadLink = resolveVersionDownloadLink(versions, selectedVersionIdx);
   const consoleName = platform?.name || 'Sistema Oficial';
+
+  // O HF entrega o arquivo com o nome codificado (Gex%20%28Europe%29.chd) e o link nao tem como
+  // mudar isso: o modal mostra o nome certo para o cliente renomear.
+  // docs/modules/area-membros/bugs/2026-12-10-download-pelo-catalogo-da-area-do-cliente-salva-o-arquivo-com-percent-20-no-nome.md
+  const hfFileName = getHfDownloadFileName(currentVersion.link || versions[0]?.link);
+  const hfSavedName = hfFileName ? toHfSavedFileName(hfFileName) : '';
+  const showRenameHint = Boolean(hfFileName) && hfSavedName !== hfFileName;
+
+  const handleCopyName = () => {
+    if (!hfFileName || !navigator.clipboard) {
+      onShowToast('Não foi possível copiar o nome.');
+      return;
+    }
+    navigator.clipboard
+      .writeText(hfFileName)
+      .then(() => {
+        setNameCopied(true);
+        onShowToast('Nome do arquivo copiado!');
+        setTimeout(() => setNameCopied(false), 2000);
+      })
+      .catch(() => {
+        onShowToast('Não foi possível copiar o nome.');
+      });
+  };
 
   const handleCopyLink = () => {
     if (!downloadLink || downloadLink === '#') {
@@ -160,6 +189,35 @@ export function GameModal({ game, platform, onClose, onShowToast }) {
 
             {/* Ações de Download */}
             <div className="flex flex-col gap-2.5 pt-4 border-t border-gray-800">
+              {hfFileName && (
+                <div className="rounded-xl bg-gray-900/80 border border-gray-800 p-3 text-xs text-gray-300">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0">
+                      Nome do arquivo: <strong className="text-white break-all">{hfFileName}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyName}
+                      className="shrink-0 flex items-center gap-1 rounded-lg px-2 py-1 border border-gray-700 hover:border-gray-600 hover:text-white transition-colors"
+                    >
+                      {nameCopied ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{nameCopied ? 'Copiado' : 'Copiar nome'}</span>
+                    </button>
+                  </div>
+                  {showRenameHint && (
+                    <p className="mt-2 text-gray-400 leading-relaxed">
+                      O navegador pode salvar este arquivo como{' '}
+                      <strong className="text-gray-200 break-all">{hfSavedName}</strong>. O arquivo
+                      está certo: é só renomear para o nome acima (%20 é um espaço).
+                    </p>
+                  )}
+                </div>
+              )}
+
               <a
                 href={downloadLink}
                 target="_blank"

@@ -176,3 +176,62 @@ test('GameCard e GameModal: links do Archive.org usam o proxy autenticado e link
   fireEvent.click(screen.getByText('ps2/Game.iso'));
   assert.equal(modalBtn.getAttribute('href'), expectedProxy);
 });
+
+// docs/modules/area-membros/bugs/2026-12-10-download-pelo-catalogo-da-area-do-cliente-salva-o-arquivo-com-percent-20-no-nome.md
+test('GameModal: versao do HF mostra o nome certo, copia o nome e avisa do %20; Archive nao mostra', async (t) => {
+  const copiedTexts = [];
+  const toasts = [];
+  const hadClipboard = Object.prototype.hasOwnProperty.call(navigator, 'clipboard');
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (text) => { copiedTexts.push(text); } },
+    configurable: true,
+  });
+  t.after(() => {
+    cleanup();
+    if (!hadClipboard) delete navigator.clipboard;
+  });
+
+  const rawHf = 'https://huggingface.co/datasets/luistiagos/psxchd/resolve/main/Gex%20%28Europe%29.chd?download=true';
+  const rawArchive = 'https://archive.org/download/psx/Gex%20%28USA%29.chd';
+  const game = {
+    id: 'psx_gex',
+    displayTitle: 'Gex',
+    bestSizeFormatted: '114 MB',
+    versions: [
+      { rawPath: 'Gex (Europe).chd', link: rawHf, sizeFormatted: '114 MB', format: 'CHD', region: 'Europa' },
+      { rawPath: 'Gex (USA).chd', link: rawArchive, sizeFormatted: '114 MB', format: 'CHD', region: 'USA' },
+    ],
+  };
+  const platform = { id: 'psx', shortName: 'PS1', name: 'PlayStation 1', caseClass: 'case-psx' };
+  render(h(GameModal, { game, platform, onClose: () => {}, onShowToast: (m) => toasts.push(m) }));
+
+  // nome certo + nome com que o navegador salva hoje
+  assert.ok(screen.getByText('Gex (Europe).chd', { selector: 'strong' }));
+  assert.ok(screen.getByText('Gex%20%28Europe%29.chd'));
+  assert.ok(screen.getByText(/é só renomear para o nome acima/));
+  // o link do botao nao muda
+  assert.equal(screen.getByText(/Baixar Jogo/).closest('a').getAttribute('href'), rawHf);
+
+  fireEvent.click(screen.getByText('Copiar nome'));
+  await screen.findByText('Copiado');
+  assert.deepEqual(copiedTexts, ['Gex (Europe).chd']);
+  assert.deepEqual(toasts, ['Nome do arquivo copiado!']);
+
+  // versao do Archive: o bloco some
+  fireEvent.click(screen.getByText('Gex (USA).chd'));
+  assert.equal(screen.queryByText('Copiar nome'), null);
+  assert.equal(screen.queryByText(/é só renomear/), null);
+});
+
+test('GameModal: nome do HF sem caractere codificado mostra o nome sem o aviso', async (t) => {
+  t.after(() => cleanup());
+  const game = {
+    id: 'ps2_game',
+    displayTitle: 'Game',
+    versions: [{ rawPath: 'ps2/Game.chd', link: 'https://huggingface.co/datasets/luistiagos/roms/resolve/main/ps2/Game.chd', format: 'CHD' }],
+  };
+  render(h(GameModal, { game, platform: { id: 'ps2', name: 'PS2' }, onClose: () => {}, onShowToast: () => {} }));
+  assert.ok(screen.getByText('Game.chd', { selector: 'strong' }));
+  assert.ok(screen.getByText('Copiar nome'));
+  assert.equal(screen.queryByText(/é só renomear/), null);
+});

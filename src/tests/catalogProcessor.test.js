@@ -14,6 +14,8 @@ import {
   isHuggingFaceUrl,
   toAccessibleDownloadUrl,
   resolveVersionDownloadLink,
+  getHfDownloadFileName,
+  toHfSavedFileName,
 } from '../pages/access/utils/catalogProcessor.js';
 
 test('getBaseTitle - strips file extension and tags', () => {
@@ -308,4 +310,49 @@ test('processAndGroupEntries e hydrateGroupedCatalog - priorizam HuggingFace ant
   assert.equal(ptbrFirst[0].versions[0].isPTBR, true);
   assert.ok(ptbrFirst[0].versions[0].link.startsWith('https://archive.org/'));
   assert.ok(resolveVersionDownloadLink(ptbrFirst[0].versions, 0).startsWith(`${ARCHIVE_PROXY_URL}?url=`));
+});
+
+// docs/modules/area-membros/bugs/2026-12-10-download-pelo-catalogo-da-area-do-cliente-salva-o-arquivo-com-percent-20-no-nome.md
+test('getHfDownloadFileName - nome certo do arquivo do HF; null fora do HF ou com URL invalida', () => {
+  const base = 'https://huggingface.co/datasets/luistiagos/psxchd/resolve/main/';
+  assert.equal(getHfDownloadFileName(`${base}Gex%20%28Europe%29.chd?download=true`), 'Gex (Europe).chd');
+  assert.equal(getHfDownloadFileName(`${base}Gex%20(Europe).chd`), 'Gex (Europe).chd');
+  assert.equal(
+    getHfDownloadFileName('https://huggingface.co/datasets/luistiagos/roms/resolve/main/ps2/Game.chd'),
+    'Game.chd',
+  );
+  assert.equal(getHfDownloadFileName('https://archive.org/download/psvita/Game%20X.zip'), null);
+  assert.equal(getHfDownloadFileName(`${ARCHIVE_PROXY_URL}?url=x`), null);
+  assert.equal(getHfDownloadFileName('#'), null);
+  assert.equal(getHfDownloadFileName(''), null);
+  assert.equal(getHfDownloadFileName(undefined), null);
+  assert.equal(getHfDownloadFileName(`${base}100%.chd`), null); // '%' solto
+  assert.equal(getHfDownloadFileName('https://huggingface.co/'), null);
+});
+
+test('toHfSavedFileName - reproduz o nome que o navegador salva (cabecalhos reais do HF em 2026-12-10)', () => {
+  assert.equal(toHfSavedFileName('Gex (Europe).chd'), 'Gex%20%28Europe%29.chd');
+  assert.equal(
+    toHfSavedFileName('3, 2, 1, Smurf! My First Racing Game (Europe) (En,Fr,De,Es,It,Nl).chd'),
+    '3%2C%202%2C%201%2C%20Smurf%21%20My%20First%20Racing%20Game%20%28Europe%29%20%28En%2CFr%2CDe%2CEs%2CIt%2CNl%29.chd',
+  );
+  assert.equal(
+    toHfSavedFileName("Adiboo & Paziral's Secret (Europe) (En,Fr,De,Es,It).chd"),
+    'Adiboo%20%26%20Paziral%27s%20Secret%20%28Europe%29%20%28En%2CFr%2CDe%2CEs%2CIt%29.chd',
+  );
+  assert.equal(
+    toHfSavedFileName('Canal+ Premier Manager (Europe) (Fr,Es,It).chd'),
+    'Canal%2B%20Premier%20Manager%20%28Europe%29%20%28Fr%2CEs%2CIt%29.chd',
+  );
+  assert.equal(
+    toHfSavedFileName('Beauty Salon (Europe) (En,Fr,De,Es,It) [b].nds'),
+    'Beauty%20Salon%20%28Europe%29%20%28En%2CFr%2CDe%2CEs%2CIt%29%20%5Bb%5D.nds',
+  );
+  assert.equal(
+    toHfSavedFileName('Copa América + Gold Cup 2019 ISO PS1.zip'),
+    'Copa%20Am%C3%A9rica%20%2B%20Gold%20Cup%202019%20ISO%20PS1.zip',
+  );
+  assert.equal(toHfSavedFileName('007_Tomorrow-Never-Dies.chd'), '007_Tomorrow-Never-Dies.chd');
+  assert.equal(toHfSavedFileName(''), '');
+  assert.equal(toHfSavedFileName(null), '');
 });

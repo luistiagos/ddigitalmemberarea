@@ -260,6 +260,33 @@ export function isHuggingFaceUrl(url) {
   }
 }
 
+// Nome certo do arquivo de um link do HF: o ultimo segmento do caminho, decodificado
+// ("Gex (Europe).chd"). Fora do HF, ou com URL invalida, devolve null. Recebe o link ORIGINAL
+// da versao, nao o de toAccessibleDownloadUrl.
+// docs/modules/area-membros/bugs/2026-12-10-download-pelo-catalogo-da-area-do-cliente-salva-o-arquivo-com-percent-20-no-nome.md
+export function getHfDownloadFileName(url) {
+  if (!isHuggingFaceUrl(url)) return null;
+  try {
+    const segment = new URL(url.trim()).pathname.split('/').pop();
+    if (!segment) return null;
+    return decodeURIComponent(segment) || null;
+  } catch {
+    return null; // '%' solto: URIError
+  }
+}
+
+// Nome com que o navegador salva hoje um arquivo do HF. O resolve do HF codifica o nome duas
+// vezes no Content-Disposition; o navegador desfaz uma e fica com o nome codificado de forma
+// estrita (letras, digitos, '-', '.' e '_' ficam; o resto vira %XX do UTF-8):
+// "Gex%20%28Europe%29.chd". Conferido por cabecalho em 2026-12-10 (tabela no doc acima).
+export function toHfSavedFileName(name) {
+  if (!name || typeof name !== 'string') return '';
+  return encodeURIComponent(name).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
+  );
+}
+
 export function toAccessibleDownloadUrl(url) {
   if (!url || typeof url !== 'string') return '#';
   const trimmed = url.trim();
