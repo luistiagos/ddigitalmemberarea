@@ -81,6 +81,22 @@ export const XBOX360_DEVICES = Object.freeze([
 ]);
 
 /**
+ * Detecta se o acesso atual vem de celular/tablet para evitar que o cliente leigo
+ * tente baixar executaveis de Windows (.exe) no telefone.
+ * @param {string} [ua]
+ * @returns {boolean}
+ */
+export function isMobileUserAgent(ua) {
+  const source =
+    typeof ua === 'string'
+      ? ua
+      : typeof navigator !== 'undefined' && typeof navigator.userAgent === 'string'
+        ? navigator.userAgent
+        : '';
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(source);
+}
+
+/**
  * Classifica se o usuario tem direito a pagina de entrega do Xbox 360.
  * Reusa `isPlatformEntitled` (fonte unica) e separa erro de servidor/rede de acesso negado.
  *

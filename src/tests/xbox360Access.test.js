@@ -13,6 +13,7 @@ import {
   XBOX360_URLS,
   classifyXbox360Access,
   getEntitledXbox360Catalogs,
+  isMobileUserAgent,
 } from '../pages/access/xbox360/xbox360Config.js';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -45,7 +46,7 @@ function mockSystemsApi(handler) {
   mock.method(api, 'post', async () => ({ data: { ok: true } }));
 }
 
-function renderXbox360Route(initialEntry = '/access/xbox360') {
+function renderXbox360Route(initialEntry = '/access/xbox360', props = { forceMobile: false }) {
   let capturedLoginUrl = null;
   function LoginSpy() {
     const loc = useLocation();
@@ -62,7 +63,7 @@ function renderXbox360Route(initialEntry = '/access/xbox360') {
         null,
         h(Route, {
           path: '/access/xbox360',
-          element: h(ProtectedRoute, null, h(Xbox360Access)),
+          element: h(ProtectedRoute, null, h(Xbox360Access, props)),
         }),
         h(Route, { path: '/login', element: h(LoginSpy) }),
         h(Route, {
@@ -131,7 +132,6 @@ test('test_autoriza_conta_com_direito_xbox360_ou_rgh', async (t) => {
   assert.ok(screen.getByTestId('device-card-pc'));
   assert.ok(screen.getByTestId('device-card-xbox360'));
   assert.ok(screen.getByTestId('device-card-xboxone_series'));
-  // Tela inicial limpa: sem paineis de instalacao ou catalogos empilhados competindo com a escolha
   assert.equal(screen.queryByTestId('panel-pc'), null);
   assert.equal(screen.queryByTestId('panel-xbox360'), null);
   assert.equal(screen.queryByTestId('panel-xboxone-series'), null);
@@ -205,57 +205,58 @@ test('test_modo_guiado_isola_conteudo_por_aparelho', async (t) => {
     data: { success: true, systems: ['xbox', 'xbox360', 'xbox360rgh'] },
   }));
 
-  renderXbox360Route('/access/xbox360');
+  renderXbox360Route('/access/xbox360', { forceMobile: false });
 
   await waitFor(() => {
     assert.ok(screen.getByTestId('device-chooser-view'));
   });
 
-  // 1) Tocar em PC: troca para tela exclusiva de PC (some o seletor dos outros aparelhos)
+  // 1) PC: mostra RGS e e-mail logado; nao mostra os outros aparelhos
   fireEvent.click(screen.getByTestId('device-card-pc'));
-  const pcPanel = screen.getByTestId('panel-pc');
-  assert.ok(pcPanel);
+  assert.ok(screen.getByTestId('panel-pc'));
   assert.equal(screen.queryByTestId('device-chooser-view'), null);
   assert.equal(screen.queryByTestId('panel-xbox360'), null);
   assert.equal(screen.queryByTestId('panel-xboxone-series'), null);
   assert.equal(screen.getByTestId('cta-pc-download').getAttribute('href'), XBOX360_URLS.pcInstaller);
-  assert.ok(
-    screen.getByTestId('pc-logged-email-hint').textContent.includes('leigo@test.com'),
-    'Tela PC deve mostrar o e-mail logado',
-  );
+  assert.ok(screen.getByTestId('pc-logged-email-hint').textContent.includes('leigo@test.com'));
 
-  // Voltar e escolher Console Xbox 360
-  fireEvent.click(screen.getByTestId('btn-change-device'));
+  // 2) Xbox 360: mostra botao principal do Guia e recolhe "Ja conheco"
+  fireEvent.click(screen.getByTestId('btn-back-step'));
   assert.ok(screen.getByTestId('device-chooser-view'));
   fireEvent.click(screen.getByTestId('device-card-xbox360'));
   assert.ok(screen.getByTestId('panel-xbox360'));
   assert.equal(screen.queryByTestId('panel-pc'), null);
   assert.equal(screen.queryByTestId('panel-xboxone-series'), null);
 
-  // Voltar e escolher Xbox One / Series
-  fireEvent.click(screen.getByTestId('btn-change-device'));
+  // 3) Xbox One / Series: destaca guia visual e recolhe download avulso do Xenia ate expandir
+  fireEvent.click(screen.getByTestId('btn-back-step'));
   fireEvent.click(screen.getByTestId('device-card-xboxone_series'));
   const oneSeriesPanel = screen.getByTestId('panel-xboxone-series');
   assert.ok(oneSeriesPanel);
-  assert.equal(screen.queryByTestId('panel-pc'), null);
-  assert.equal(screen.queryByTestId('panel-xbox360'), null);
-  const oneSeriesHrefs = Array.from(oneSeriesPanel.querySelectorAll('a')).map((a) =>
+  assert.equal(screen.queryByTestId('xenia-direct-content'), null, 'Download avulso do Xenia deve iniciar recolhido');
+  const initialOneSeriesHrefs = Array.from(oneSeriesPanel.querySelectorAll('a')).map((a) =>
     a.getAttribute('href'),
   );
-  assert.ok(oneSeriesHrefs.includes(XBOX360_URLS.xeniaUwp));
-  assert.ok(oneSeriesHrefs.includes(XBOX360_URLS.xboxSeriesGuide));
-  assert.ok(oneSeriesHrefs.includes(XBOX360_URLS.xboxOneGuide));
+  assert.ok(initialOneSeriesHrefs.includes(XBOX360_URLS.xboxSeriesGuide));
+  assert.ok(initialOneSeriesHrefs.includes(XBOX360_URLS.xboxOneGuide));
+  assert.ok(!initialOneSeriesHrefs.includes(XBOX360_URLS.xeniaUwp));
+
+  fireEvent.click(screen.getByTestId('toggle-xenia-direct'));
+  assert.equal(
+    screen.getByTestId('cta-xenia-download').getAttribute('href'),
+    XBOX360_URLS.xeniaUwp,
+  );
 });
 
 // EARS-6
-test('test_xbox360_prioriza_pc_e_recolhe_celular_por_padrao', async (t) => {
+test('test_xbox360_prioriza_guia_e_exige_confirmacao_em_ja_conheco_ate_ver_guia', async (t) => {
   teardown(t);
   setupAuth('console360@test.com', 600007);
   mockSystemsApi(async () => ({
-    data: { success: true, systems: ['xbox360', 'xbox360rgh'] },
+    data: { success: true, systems: ['xbox', 'xbox360', 'xbox360rgh'] },
   }));
 
-  renderXbox360Route('/access/xbox360');
+  renderXbox360Route('/access/xbox360', { forceMobile: false });
 
   await waitFor(() => {
     assert.ok(screen.getByTestId('device-card-xbox360'));
@@ -264,24 +265,102 @@ test('test_xbox360_prioriza_pc_e_recolhe_celular_por_padrao', async (t) => {
 
   const panel = screen.getByTestId('panel-xbox360');
   const initialHrefs = Array.from(panel.querySelectorAll('a')).map((a) => a.getAttribute('href'));
-  assert.ok(initialHrefs.includes(XBOX360_URLS.xbox360Guide), 'Guia em video deve estar visivel');
-  assert.ok(
-    initialHrefs.includes(XBOX360_URLS.xbox360Companion),
-    'Xbox Companion deve estar visivel por padrao',
+
+  // Tela inicial do Xbox 360: APENAS o botao principal do Guia (nada de Companion/ZIPs soltos)
+  assert.equal(
+    screen.getByTestId('cta-xbox360-guide').getAttribute('href'),
+    XBOX360_URLS.xbox360Guide,
   );
-  assert.equal(screen.queryByTestId('xbox360-mobile-content'), null);
+  assert.equal(screen.queryByTestId('xbox360-already-know-content'), null);
+  assert.ok(!initialHrefs.includes(XBOX360_URLS.xbox360Companion));
   assert.ok(!initialHrefs.includes(XBOX360_URLS.xbox360BadAvatarZip));
   assert.ok(!initialHrefs.includes(XBOX360_URLS.xbox360AuroraRghZip));
 
-  // Ao expandir "Nao tenho computador", exibe os dois ZIPs e a lista de jogos RGH
-  fireEvent.click(screen.getByTestId('toggle-xbox360-mobile'));
-  const mobileContent = screen.getByTestId('xbox360-mobile-content');
-  const mobileHrefs = Array.from(mobileContent.querySelectorAll('a')).map((a) =>
-    a.getAttribute('href'),
+  // Abre "Ja conheco": mostra fluxos prontos de PC, Celular e Area de Jogos
+  fireEvent.click(screen.getByTestId('toggle-xbox360-already-know'));
+  const box = screen.getByTestId('xbox360-already-know-content');
+  const boxHrefs = Array.from(box.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+  assert.ok(boxHrefs.includes(XBOX360_URLS.xbox360Companion));
+  assert.ok(boxHrefs.includes(XBOX360_URLS.xbox360BadAvatarZip));
+  assert.ok(boxHrefs.includes(XBOX360_URLS.xbox360AuroraRghZip));
+  assert.ok(boxHrefs.includes('/acesso/xbox360rgh'));
+
+  // Usuario que NUNCA viu o guia clica num arquivo pronto -> abre aviso recomendando ver o guia primeiro
+  fireEvent.click(screen.getByTestId('ready-xbox360-companion'));
+  const modal = screen.getByTestId('guide-warning-modal');
+  assert.ok(modal);
+  assert.ok(screen.getByText(/Recomendamos ver o guia primeiro/i));
+  assert.ok(screen.getByText(/Deseja mesmo baixar este arquivo sem antes ter visto o guia/i));
+  assert.equal(
+    screen.getByTestId('guide-warning-confirm-proceed').getAttribute('href'),
+    XBOX360_URLS.xbox360Companion,
   );
-  assert.ok(mobileHrefs.includes(XBOX360_URLS.xbox360BadAvatarZip));
-  assert.ok(mobileHrefs.includes(XBOX360_URLS.xbox360AuroraRghZip));
-  assert.ok(mobileHrefs.includes('/acesso/xbox360rgh'));
+
+  // Cancelar fecha o aviso
+  fireEvent.click(screen.getByTestId('guide-warning-cancel'));
+  assert.equal(screen.queryByTestId('guide-warning-modal'), null);
+
+  // Clicar num link de jogos tambem mostra o aviso antes de ver o guia
+  fireEvent.click(screen.getByTestId('ready-catalog-xbox360rgh'));
+  assert.ok(screen.getByTestId('guide-warning-modal'));
+  assert.ok(screen.getByText(/Deseja mesmo abrir esta área sem antes ter visto o guia/i));
+  fireEvent.click(screen.getByTestId('guide-warning-cancel'));
+
+  // Apos clicar no Guia, o aviso NAO aparece mais ao clicar nos arquivos prontos!
+  fireEvent.click(screen.getByTestId('cta-xbox360-guide'));
+  assert.equal(localStorage.getItem('xbox360GuideVisited'), '1');
+
+  fireEvent.click(screen.getByTestId('ready-xbox360-badavatar'));
+  assert.equal(
+    screen.queryByTestId('guide-warning-modal'),
+    null,
+    'Usuario que ja viu o guia nao deve ver o aviso',
+  );
+});
+
+// Usuario que ja tinha visto o guia em visita anterior (localStorage) nao ve o aviso
+test('test_xbox360_usuario_que_ja_acessou_guia_antes_baixa_sem_aviso', async (t) => {
+  teardown(t);
+  setupAuth('recorrente@test.com', 600007);
+  localStorage.setItem('xbox360GuideVisited', '1');
+  mockSystemsApi(async () => ({
+    data: { success: true, systems: ['xbox360', 'xbox360rgh'] },
+  }));
+
+  renderXbox360Route('/access/xbox360', { forceMobile: false });
+
+  await waitFor(() => {
+    assert.ok(screen.getByTestId('device-card-xbox360'));
+  });
+  fireEvent.click(screen.getByTestId('device-card-xbox360'));
+  fireEvent.click(screen.getByTestId('toggle-xbox360-already-know'));
+  fireEvent.click(screen.getByTestId('ready-xbox360-companion'));
+
+  assert.equal(screen.queryByTestId('guide-warning-modal'), null);
+});
+
+// Protecao anti-.exe no celular (PC acessado pelo telefone)
+test('test_protecao_celular_avisa_para_abrir_no_pc_antes_de_baixar_exe', async (t) => {
+  teardown(t);
+
+  assert.equal(isMobileUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8)'), true);
+  assert.equal(isMobileUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)'), true);
+  assert.equal(isMobileUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64)'), false);
+
+  setupAuth('no.celular@test.com', 600007);
+  mockSystemsApi(async () => ({
+    data: { success: true, systems: ['xbox360', 'xbox360rgh'] },
+  }));
+
+  renderXbox360Route('/access/xbox360', { forceMobile: true });
+
+  await waitFor(() => {
+    assert.ok(screen.getByTestId('device-card-pc'));
+  });
+
+  fireEvent.click(screen.getByTestId('device-card-pc'));
+  assert.ok(screen.getByTestId('mobile-open-on-pc-notice'));
+  assert.ok(screen.getByText(/Copiar link para abrir no computador/i));
 });
 
 // EARS-7
@@ -315,8 +394,7 @@ test('test_modo_downloads_diretos_expoe_todos_links_oficiais', async (t) => {
   assert.ok(hrefs.includes('/acesso/xbox'), 'Deve conter catalogo Xbox Classico');
   assert.ok(hrefs.includes(XBOX360_URLS.legacyDrive), 'Deve conter Drive legado');
 
-  // Voltar para o inicio guiado funciona em 1 clique
-  fireEvent.click(screen.getByTestId('btn-back-to-chooser'));
+  fireEvent.click(screen.getByTestId('btn-back-step'));
   assert.ok(screen.getByTestId('device-chooser-view'));
 });
 

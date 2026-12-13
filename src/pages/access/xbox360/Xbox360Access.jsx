@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   Check,
   CheckCircle2,
@@ -33,7 +34,27 @@ import {
   XBOX360_URLS,
   classifyXbox360Access,
   getEntitledXbox360Catalogs,
+  isMobileUserAgent,
 } from './xbox360Config';
+
+const PAGE_PUBLIC_URL = 'https://digitalmemberarea.digitalstoregames.com/access/xbox360';
+const GUIDE_VISITED_STORAGE_KEY = 'xbox360GuideVisited';
+
+function readGuideVisited() {
+  try {
+    return localStorage.getItem(GUIDE_VISITED_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function persistGuideVisited() {
+  try {
+    localStorage.setItem(GUIDE_VISITED_STORAGE_KEY, '1');
+  } catch {
+    // localStorage indisponivel — segue em memoria
+  }
+}
 
 function DeviceIcon({ deviceId, className = 'h-7 w-7' }) {
   if (deviceId === 'pc') return <Laptop className={className} />;
@@ -57,8 +78,46 @@ function SupportStrip() {
   );
 }
 
+function CopyPageLinkForPcBox({ title, description }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
+    const urlToCopy =
+      typeof window !== 'undefined' && window.location?.href?.startsWith('http')
+        ? window.location.href
+        : PAGE_PUBLIC_URL;
+    try {
+      navigator.clipboard?.writeText(urlToCopy);
+    } catch {
+      // fallback silencioso
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+
+  return (
+    <div
+      data-testid="mobile-open-on-pc-notice"
+      className="rounded-2xl border border-amber-400/50 bg-amber-500/12 p-4 sm:p-5 space-y-3 text-center"
+    >
+      <div className="space-y-1">
+        <p className="text-sm font-extrabold text-amber-200">{title}</p>
+        <p className="text-xs sm:text-sm text-amber-100/90 leading-relaxed">{description}</p>
+      </div>
+      <button
+        type="button"
+        onClick={handleCopy}
+        className="inline-flex items-center justify-center gap-2 w-full sm:w-auto rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-3 transition-colors cursor-pointer"
+      >
+        {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+        <span>{copied ? 'Link copiado! Abra no seu PC' : 'Copiar link para abrir no computador'}</span>
+      </button>
+    </div>
+  );
+}
+
 /* ── Entrega 1: PC ou Notebook (Windows) ── */
-function PcDeliveryStep({ userEmail, onBack }) {
+function PcDeliveryStep({ userEmail, isMobile }) {
   const [copied, setCopied] = useState(false);
   const [showWindowsTip, setShowWindowsTip] = useState(false);
 
@@ -79,16 +138,6 @@ function PcDeliveryStep({ userEmail, onBack }) {
       aria-label="Baixar e jogar no PC ou Notebook"
       className="space-y-5 animate-fade-in"
     >
-      <button
-        type="button"
-        data-testid="btn-change-device"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
-      >
-        <ArrowLeft className="h-4 w-4 text-emerald-400" />
-        <span>Trocar aparelho</span>
-      </button>
-
       <div className="rounded-3xl border border-emerald-400/40 bg-gradient-to-b from-[#13291e] via-[#172133] to-[#131c2e] p-6 sm:p-8 shadow-2xl shadow-black/50 space-y-6">
         <div className="text-center space-y-2">
           <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
@@ -98,36 +147,55 @@ function PcDeliveryStep({ userEmail, onBack }) {
             Jogar no PC ou Notebook
           </h2>
           <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
-            Baixe o aplicativo abaixo. Os <strong>+3.000 jogos</strong> já estão dentro dele — é só
-            escolher e jogar.
+            Baixe o aplicativo no seu computador Windows. Os <strong>+3.000 jogos</strong> já estão
+            dentro dele — é só escolher e jogar.
           </p>
         </div>
 
-        {/* Botao gigante unico */}
-        <div className="space-y-2">
-          <a
-            href={XBOX360_URLS.pcInstaller}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="cta-pc-download"
-            className="flex items-center justify-center gap-3 w-full rounded-2xl bg-gradient-to-r from-[#16a34a] to-[#22c55e] hover:from-[#15803d] hover:to-[#16a34a] active:scale-[0.99] text-white font-extrabold text-base sm:text-lg py-4 px-6 shadow-[0_8px_28px_rgba(34,197,94,0.35)] transition-all no-underline"
-          >
-            <Download className="h-5 w-5 shrink-0" />
-            <span>BAIXAR APLICATIVO DOS JOGOS</span>
-          </a>
-          <p className="text-center text-xs text-slate-400">
-            Para Windows · Funciona com controle ou teclado
-          </p>
-        </div>
+        {isMobile ? (
+          <div className="space-y-3">
+            <CopyPageLinkForPcBox
+              title="Você está acessando pelo celular"
+              description="Este aplicativo funciona apenas no computador ou notebook com Windows (não abre no celular). Copie o link abaixo, abra no seu computador e clique em baixar lá."
+            />
+            <div className="text-center">
+              <a
+                href={XBOX360_URLS.pcInstaller}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="cta-pc-download"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-slate-200 underline"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Baixar mesmo assim (arquivo .exe para Windows)</span>
+              </a>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <a
+              href={XBOX360_URLS.pcInstaller}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="cta-pc-download"
+              className="flex items-center justify-center gap-3 w-full rounded-2xl bg-gradient-to-r from-[#16a34a] to-[#22c55e] hover:from-[#15803d] hover:to-[#16a34a] active:scale-[0.99] text-white font-extrabold text-base sm:text-lg py-4 px-6 shadow-[0_8px_28px_rgba(34,197,94,0.35)] transition-all no-underline"
+            >
+              <Download className="h-5 w-5 shrink-0" />
+              <span>BAIXAR APLICATIVO DOS JOGOS</span>
+            </a>
+            <p className="text-center text-xs text-slate-400">
+              Para computador Windows · Funciona com controle ou teclado
+            </p>
+          </div>
+        )}
 
-        {/* 3 linhas curtas (sem parede de texto) */}
         <ol className="space-y-3 pt-2 border-t border-white/10">
           <li className="flex items-center gap-3.5 rounded-xl bg-slate-950/45 px-4 py-3">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-slate-950 text-xs font-extrabold">
               1
             </span>
             <span className="text-sm text-slate-100">
-              Abra o arquivo baixado no seu PC e conclua a instalação.
+              Baixe e abra o arquivo no seu <strong>computador Windows</strong>.
             </span>
           </li>
 
@@ -170,7 +238,6 @@ function PcDeliveryStep({ userEmail, onBack }) {
           </li>
         </ol>
 
-        {/* Ajuda minima recolhida para aviso azul do Windows */}
         <div className="text-center pt-1">
           <button
             type="button"
@@ -196,9 +263,28 @@ function PcDeliveryStep({ userEmail, onBack }) {
   );
 }
 
-/* ── Entrega 2: Console Xbox 360 ── */
-function Xbox360DeliveryStep({ hasRghCatalog, onBack }) {
-  const [showMobileFlow, setShowMobileFlow] = useState(false);
+/* ── Entrega 2: Console Xbox 360 ──
+ * - Botao principal unico leva ao guia interativo (que ja pergunta PC vs Celular, RGH vs Travado e entrega os arquivos certos).
+ * - Abaixo, secao "Ja conheco" com os arquivos prontos de PC e Celular + acesso aos jogos.
+ * - Se o usuario NUNCA acessou o guia e clicar em qualquer item pronto de "Ja conheco",
+ *   exibe aviso recomendando ver o guia primeiro e pergunta se quer mesmo continuar/baixar sem ter visto.
+ * - Para quem ja acessou o guia, o download/acesso acontece direto sem aviso.
+ */
+function Xbox360DeliveryStep({ catalogs, hasVisitedGuide, onMarkGuideVisited }) {
+  const [showAlreadyKnow, setShowAlreadyKnow] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
+
+  const handleOpenGuide = () => {
+    onMarkGuideVisited();
+  };
+
+  const handleReadyItemClick = (event, item) => {
+    if (hasVisitedGuide) {
+      return;
+    }
+    event.preventDefault();
+    setPendingAction(item);
+  };
 
   return (
     <section
@@ -206,130 +292,263 @@ function Xbox360DeliveryStep({ hasRghCatalog, onBack }) {
       aria-label="Colocar jogos no Console Xbox 360"
       className="space-y-5 animate-fade-in"
     >
-      <button
-        type="button"
-        data-testid="btn-change-device"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
-      >
-        <ArrowLeft className="h-4 w-4 text-emerald-400" />
-        <span>Trocar aparelho</span>
-      </button>
-
       <div className="rounded-3xl border border-emerald-400/40 bg-gradient-to-b from-[#13291e] via-[#172133] to-[#131c2e] p-6 sm:p-8 shadow-2xl shadow-black/50 space-y-6">
-        <div className="text-center space-y-2">
+        <div className="text-center space-y-2.5">
           <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
             <Gamepad2 className="h-7 w-7" />
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Colocar os Jogos no Xbox 360
           </h2>
-          <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
-            Funciona em <strong>qualquer Xbox 360</strong> (travado ou destravado). Assista ao
-            vídeo curto abaixo e siga junto:
+          <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto leading-relaxed">
+            O console Xbox 360 não baixa jogos direto nele. Nosso{' '}
+            <strong>Guia Passo a Passo</strong> já identifica o seu console e mostra o caminho
+            certinho para você — seja pelo <strong>computador</strong> ou pelo{' '}
+            <strong>celular Android</strong> — já com todos os downloads na hora certa.
           </p>
         </div>
 
-        {/* 2 botoes limpos e obvios */}
-        <div className="space-y-3">
-          <a
-            href={XBOX360_URLS.xbox360Guide}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="cta-xbox360-guide"
-            className="flex flex-col items-center justify-center w-full rounded-2xl bg-gradient-to-r from-[#16a34a] to-[#22c55e] hover:from-[#15803d] hover:to-[#16a34a] active:scale-[0.99] text-white py-4 px-6 shadow-[0_8px_28px_rgba(34,197,94,0.35)] transition-all no-underline text-center"
-          >
-            <span className="inline-flex items-center gap-2.5 font-extrabold text-base sm:text-lg">
-              <PlayCircle className="h-5 w-5 shrink-0" />
-              <span>VER PASSO A PASSO EM VÍDEO</span>
-              <ExternalLink className="h-4 w-4 opacity-80 shrink-0" />
-            </span>
-            <span className="text-xs font-medium text-emerald-50/90 mt-0.5">
-              Comece aqui · Mostra tudo do zero em poucos minutos
-            </span>
-          </a>
+        {/* Botao principal unico para o Guia */}
+        <a
+          href={XBOX360_URLS.xbox360Guide}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="cta-xbox360-guide"
+          onClick={handleOpenGuide}
+          className="flex flex-col items-center justify-center w-full rounded-2xl bg-gradient-to-r from-[#16a34a] to-[#22c55e] hover:from-[#15803d] hover:to-[#16a34a] active:scale-[0.99] text-white py-4 px-6 shadow-[0_8px_28px_rgba(34,197,94,0.35)] transition-all no-underline text-center"
+        >
+          <span className="inline-flex items-center gap-2.5 font-extrabold text-base sm:text-lg">
+            <PlayCircle className="h-5 w-5 shrink-0" />
+            <span>ACESSAR GUIA PASSO A PASSO</span>
+            <ExternalLink className="h-4 w-4 opacity-80 shrink-0" />
+          </span>
+          <span className="text-xs font-medium text-emerald-50/90 mt-0.5">
+            Comece aqui · Mostra todo o fluxo em vídeo (PC ou Celular)
+          </span>
+        </a>
 
-          <a
-            href={XBOX360_URLS.xbox360Companion}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="cta-xbox360-companion"
-            className="flex flex-col items-center justify-center w-full rounded-2xl border border-emerald-400/45 bg-emerald-500/12 hover:bg-emerald-500/20 text-white py-3.5 px-6 transition-all no-underline text-center"
-          >
-            <span className="inline-flex items-center gap-2 font-bold text-sm sm:text-base text-emerald-100">
-              <Download className="h-4 w-4 shrink-0 text-emerald-300" />
-              <span>Baixar Programa para o PC (Xbox Companion)</span>
-            </span>
-            <span className="text-xs text-slate-300 mt-0.5">
-              Prepara o pendrive e baixa os jogos para o seu Xbox 360
-            </span>
-          </a>
-        </div>
-
-        {/* Opcao recolhida para quem NAO tem computador (sem poluir quem tem PC) */}
+        {/* Secao "Ja conheco" recolhida por padrao */}
         <div className="pt-3 border-t border-white/10 space-y-3">
           <button
             type="button"
-            data-testid="toggle-xbox360-mobile"
-            onClick={() => setShowMobileFlow((prev) => !prev)}
-            aria-expanded={showMobileFlow}
-            className="w-full flex items-center justify-between gap-3 rounded-xl border border-slate-700/80 bg-slate-950/45 hover:bg-slate-900/70 px-4 py-3 text-left transition-colors cursor-pointer"
+            data-testid="toggle-xbox360-already-know"
+            onClick={() => setShowAlreadyKnow((prev) => !prev)}
+            aria-expanded={showAlreadyKnow}
+            className="w-full flex items-center justify-between gap-3 rounded-xl border border-slate-700/80 bg-slate-950/45 hover:bg-slate-900/70 px-4 py-3.5 text-left transition-colors cursor-pointer"
           >
-            <span className="inline-flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-slate-200">
-              <Smartphone className="h-4 w-4 text-cyan-400 shrink-0" />
-              <span>Não tenho computador (fazer pelo celular Android)</span>
-            </span>
-            {showMobileFlow ? (
+            <div>
+              <span className="block text-sm font-bold text-white">Já conheço</span>
+              <span className="block text-xs text-slate-400">
+                Arquivos prontos (PC e Celular) e acesso aos jogos
+              </span>
+            </div>
+            {showAlreadyKnow ? (
               <ChevronUp className="h-4 w-4 text-slate-400 shrink-0" />
             ) : (
               <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
             )}
           </button>
 
-          {showMobileFlow && (
+          {showAlreadyKnow && (
             <div
-              data-testid="xbox360-mobile-content"
-              className="rounded-2xl border border-slate-700/80 bg-slate-950/60 p-4 space-y-3 animate-fade-in"
+              data-testid="xbox360-already-know-content"
+              className="rounded-2xl border border-slate-700/80 bg-slate-950/60 p-4 sm:p-5 space-y-4 animate-fade-in"
             >
-              <p className="text-xs text-slate-300">
-                Assista ao vídeo pelo celular no guia acima e baixe o arquivo do seu console:
-              </p>
-
-              <div className="grid gap-2.5 sm:grid-cols-2">
+              {/* Fluxo PC */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                  <Laptop className="h-3.5 w-3.5" />
+                  <span>Fluxo para PC (Windows)</span>
+                </p>
                 <a
-                  href={XBOX360_URLS.xbox360BadAvatarZip}
+                  href={XBOX360_URLS.xbox360Companion}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/12 hover:bg-cyan-500/20 px-4 py-3 text-xs font-bold text-cyan-100 no-underline transition-colors"
+                  data-testid="ready-xbox360-companion"
+                  onClick={(e) =>
+                    handleReadyItemClick(e, {
+                      type: 'download',
+                      label: 'Xbox Companion (PC Windows .exe)',
+                      href: XBOX360_URLS.xbox360Companion,
+                    })
+                  }
+                  className="flex items-center justify-between gap-2 w-full rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 px-4 py-3 text-xs sm:text-sm font-bold text-emerald-100 no-underline transition-colors"
                 >
-                  <Download className="h-4 w-4 shrink-0" />
-                  <span>Xbox Travado / LT (.zip)</span>
-                </a>
-
-                <a
-                  href={XBOX360_URLS.xbox360AuroraRghZip}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/12 hover:bg-cyan-500/20 px-4 py-3 text-xs font-bold text-cyan-100 no-underline transition-colors"
-                >
-                  <Download className="h-4 w-4 shrink-0" />
-                  <span>Xbox RGH (.zip)</span>
+                  <span className="inline-flex items-center gap-2">
+                    <Download className="h-4 w-4 shrink-0 text-emerald-300" />
+                    <span>Xbox Companion (somente PC Windows .exe)</span>
+                  </span>
+                  <ExternalLink className="h-3.5 w-3.5 opacity-70 shrink-0" />
                 </a>
               </div>
 
-              {hasRghCatalog && (
-                <Link
-                  to="/acesso/xbox360rgh"
-                  className="flex items-center justify-center gap-2 w-full rounded-xl border border-emerald-400/45 bg-emerald-500/15 hover:bg-emerald-500/25 px-4 py-2.5 text-xs font-bold text-emerald-200 no-underline transition-colors"
-                >
-                  <Gamepad2 className="h-4 w-4 shrink-0" />
-                  <span>Abrir Lista de Jogos para Baixar no Celular</span>
-                </Link>
+              {/* Fluxo Celular */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                  <Smartphone className="h-3.5 w-3.5" />
+                  <span>Fluxo para Celular (Android)</span>
+                </p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  <a
+                    href={XBOX360_URLS.xbox360BadAvatarZip}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="ready-xbox360-badavatar"
+                    onClick={(e) =>
+                      handleReadyItemClick(e, {
+                        type: 'download',
+                        label: 'BadAvatar 1.3 (.zip — Xbox Travado / LT)',
+                        href: XBOX360_URLS.xbox360BadAvatarZip,
+                      })
+                    }
+                    className="flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/12 hover:bg-cyan-500/20 px-3.5 py-2.5 text-xs font-bold text-cyan-100 no-underline transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5 shrink-0" />
+                    <span>Xbox Travado / LT (.zip)</span>
+                  </a>
+
+                  <a
+                    href={XBOX360_URLS.xbox360AuroraRghZip}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="ready-xbox360-aurora"
+                    onClick={(e) =>
+                      handleReadyItemClick(e, {
+                        type: 'download',
+                        label: 'Aurora RGH (.zip — Xbox RGH)',
+                        href: XBOX360_URLS.xbox360AuroraRghZip,
+                      })
+                    }
+                    className="flex items-center justify-center gap-2 rounded-xl border border-cyan-500/40 bg-cyan-500/12 hover:bg-cyan-500/20 px-3.5 py-2.5 text-xs font-bold text-cyan-100 no-underline transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5 shrink-0" />
+                    <span>Xbox RGH (.zip)</span>
+                  </a>
+                </div>
+              </div>
+
+              {/* Area de Acesso aos Jogos */}
+              {catalogs.length > 0 && (
+                <div className="space-y-2 pt-1 border-t border-slate-800">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <Gamepad2 className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>Área de Acesso aos Jogos</span>
+                  </p>
+                  <div className="grid gap-2">
+                    {catalogs.map((cat) => (
+                      <Link
+                        key={cat.id}
+                        to={cat.to}
+                        data-testid={`ready-catalog-${cat.id}`}
+                        onClick={(e) =>
+                          handleReadyItemClick(e, {
+                            type: 'catalog',
+                            label: cat.title,
+                            to: cat.to,
+                          })
+                        }
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900/75 hover:border-emerald-400/70 px-3.5 py-2.5 text-xs font-bold text-white no-underline transition-colors"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Gamepad2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                          <span>{cat.title}</span>
+                        </span>
+                        <span className="text-[11px] text-slate-400 shrink-0">{cat.approxCount}</span>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           )}
         </div>
       </div>
+
+      {/* Modal de recomendacao do guia para quem ainda nao acessou */}
+      {pendingAction && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="guide-warning-title"
+          data-testid="guide-warning-modal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in"
+        >
+          <div className="w-full max-w-md rounded-3xl border border-amber-400/50 bg-[#172133] p-6 shadow-2xl space-y-5">
+            <div className="flex items-start gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
+                <AlertTriangle className="h-6 w-6" />
+              </span>
+              <div className="space-y-1">
+                <h3 id="guide-warning-title" className="text-lg font-extrabold text-white">
+                  Recomendamos ver o guia primeiro
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Você ainda não abriu o guia passo a passo. Ele mostra exatamente o que funciona
+                  no seu aparelho e evita baixar o arquivo errado.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-700/80 bg-slate-950/60 px-3.5 py-2.5 text-xs text-slate-200">
+              Item selecionado: <strong>{pendingAction.label}</strong>
+            </div>
+
+            <p className="text-xs sm:text-sm font-semibold text-amber-100">
+              {pendingAction.type === 'download'
+                ? 'Deseja mesmo baixar este arquivo sem antes ter visto o guia?'
+                : 'Deseja mesmo abrir esta área sem antes ter visto o guia?'}
+            </p>
+
+            <div className="space-y-2.5">
+              <a
+                href={XBOX360_URLS.xbox360Guide}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="guide-warning-open-guide"
+                onClick={() => {
+                  onMarkGuideVisited();
+                  setPendingAction(null);
+                }}
+                className="flex items-center justify-center gap-2 w-full rounded-xl bg-gradient-to-r from-[#16a34a] to-[#22c55e] hover:from-[#15803d] hover:to-[#16a34a] text-white font-extrabold text-sm py-3 px-4 no-underline transition-all"
+              >
+                <PlayCircle className="h-4 w-4 shrink-0" />
+                <span>Ver o guia primeiro (Recomendado)</span>
+              </a>
+
+              {pendingAction.type === 'download' ? (
+                <a
+                  href={pendingAction.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="guide-warning-confirm-proceed"
+                  onClick={() => setPendingAction(null)}
+                  className="flex items-center justify-center gap-2 w-full rounded-xl border border-slate-600 bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs sm:text-sm py-2.5 px-4 no-underline transition-colors"
+                >
+                  <span>Sim, baixar mesmo assim</span>
+                </a>
+              ) : (
+                <Link
+                  to={pendingAction.to}
+                  data-testid="guide-warning-confirm-proceed"
+                  onClick={() => setPendingAction(null)}
+                  className="flex items-center justify-center gap-2 w-full rounded-xl border border-slate-600 bg-slate-900 hover:bg-slate-800 text-slate-200 font-bold text-xs sm:text-sm py-2.5 px-4 no-underline transition-colors"
+                >
+                  <span>Sim, abrir mesmo assim</span>
+                </Link>
+              )}
+
+              <button
+                type="button"
+                data-testid="guide-warning-cancel"
+                onClick={() => setPendingAction(null)}
+                className="w-full text-center text-xs font-semibold text-slate-400 hover:text-slate-200 py-1.5 cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <SupportStrip />
     </section>
@@ -337,23 +556,15 @@ function Xbox360DeliveryStep({ hasRghCatalog, onBack }) {
 }
 
 /* ── Entrega 3: Xbox One ou Series S|X ── */
-function XboxOneSeriesDeliveryStep({ onBack }) {
+function XboxOneSeriesDeliveryStep() {
+  const [showXeniaDirect, setShowXeniaDirect] = useState(false);
+
   return (
     <section
       data-testid="panel-xboxone-series"
       aria-label="Baixar jogos no Xbox One ou Series"
       className="space-y-5 animate-fade-in"
     >
-      <button
-        type="button"
-        data-testid="btn-change-device"
-        onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
-      >
-        <ArrowLeft className="h-4 w-4 text-emerald-400" />
-        <span>Trocar aparelho</span>
-      </button>
-
       <div className="rounded-3xl border border-emerald-400/40 bg-gradient-to-b from-[#13291e] via-[#172133] to-[#131c2e] p-6 sm:p-8 shadow-2xl shadow-black/50 space-y-6">
         <div className="text-center space-y-2">
           <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
@@ -362,9 +573,10 @@ function XboxOneSeriesDeliveryStep({ onBack }) {
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
             Jogar no Xbox One ou Series
           </h2>
-          <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
-            Instale uma única vez usando celular ou PC. Depois você baixa os{' '}
-            <strong>+3.000 jogos direto na TV</strong> pelo controle!
+          <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto leading-relaxed">
+            Os jogos rodam pelo <strong>Modo Desenvolvedor</strong> (gratuito e oficial da
+            Microsoft). Você instala <strong>uma única vez</strong> usando o celular ou PC no mesmo
+            Wi-Fi — depois baixa os <strong>+3.000 jogos direto na TV</strong> pelo controle!
           </p>
         </div>
 
@@ -378,34 +590,15 @@ function XboxOneSeriesDeliveryStep({ onBack }) {
           >
             <span className="inline-flex items-center gap-2.5 font-extrabold text-base sm:text-lg">
               <PlayCircle className="h-5 w-5 shrink-0" />
-              <span>ABRIR PASSO A PASSO COM FOTOS E VÍDEOS</span>
+              <span>COMEÇAR PASSO A PASSO (FOTOS E VÍDEOS)</span>
               <ExternalLink className="h-4 w-4 opacity-80 shrink-0" />
             </span>
             <span className="text-xs font-medium text-emerald-50/90 mt-0.5">
-              Comece aqui · Guia simples tela por tela (Xbox Series S|X)
+              Siga este guia primeiro · Já tem o aplicativo na hora certa (Xbox Series S|X)
             </span>
           </a>
 
-          <a
-            href={XBOX360_URLS.xeniaUwp}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-testid="cta-xenia-download"
-            className="flex flex-col items-center justify-center w-full rounded-2xl border border-emerald-400/45 bg-emerald-500/12 hover:bg-emerald-500/20 text-white py-3.5 px-6 transition-all no-underline text-center"
-          >
-            <span className="inline-flex items-center gap-2 font-bold text-sm sm:text-base text-emerald-100">
-              <Download className="h-4 w-4 shrink-0 text-emerald-300" />
-              <span>Baixar Aplicativo Xenia (com Catálogo na TV)</span>
-            </span>
-            <span className="text-xs text-slate-300 mt-0.5">
-              Não abra no celular/PC — envie para o Xbox seguindo o guia acima
-            </span>
-          </a>
-        </div>
-
-        {/* Notas curtas e uteis sem bloco gigante */}
-        <div className="pt-3 border-t border-white/10 space-y-2 text-center text-xs text-slate-300">
-          <p>
+          <p className="text-center text-xs text-slate-300">
             Seu console é <strong>Xbox One</strong>?{' '}
             <a
               href={XBOX360_URLS.xboxOneGuide}
@@ -413,13 +606,50 @@ function XboxOneSeriesDeliveryStep({ onBack }) {
               rel="noopener noreferrer"
               className="font-bold text-emerald-300 hover:text-emerald-200 underline"
             >
-              Abrir guia para Xbox One →
+              Abrir guia configurado para Xbox One →
             </a>
           </p>
-          <p className="text-slate-400">
-            Já tem o Xenia e veio atualizar? Baixe acima e envie <strong>por cima</strong> (nunca
-            desinstale).
-          </p>
+        </div>
+
+        <div className="pt-3 border-t border-white/10 space-y-3">
+          <button
+            type="button"
+            data-testid="toggle-xenia-direct"
+            onClick={() => setShowXeniaDirect((prev) => !prev)}
+            aria-expanded={showXeniaDirect}
+            className="w-full flex items-center justify-between gap-3 rounded-xl border border-slate-700/80 bg-slate-950/45 hover:bg-slate-900/70 px-4 py-3 text-left transition-colors cursor-pointer"
+          >
+            <span className="text-xs sm:text-sm font-semibold text-slate-200">
+              Já ativou o Modo Desenvolvedor ou veio atualizar o Xenia?
+            </span>
+            {showXeniaDirect ? (
+              <ChevronUp className="h-4 w-4 text-slate-400 shrink-0" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
+            )}
+          </button>
+
+          {showXeniaDirect && (
+            <div
+              data-testid="xenia-direct-content"
+              className="rounded-2xl border border-slate-700/80 bg-slate-950/60 p-4 space-y-3 text-center animate-fade-in"
+            >
+              <a
+                href={XBOX360_URLS.xeniaUwp}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="cta-xenia-download"
+                className="flex items-center justify-center gap-2 w-full rounded-xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 px-4 py-3 text-sm font-bold text-emerald-100 no-underline transition-colors"
+              >
+                <Download className="h-4 w-4 shrink-0" />
+                <span>Baixar Xenia com Catálogo (xenia-uwp.msixbundle)</span>
+              </a>
+              <p className="text-xs text-slate-400">
+                Não abra no celular/PC — envie para o Xbox pelo Device Portal. Para atualizar,
+                envie <strong>por cima</strong> (nunca desinstale).
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -429,34 +659,23 @@ function XboxOneSeriesDeliveryStep({ onBack }) {
 }
 
 /* ── Modo Rapido: Downloads Diretos (para quem ja conhece o sistema) ── */
-function DirectDownloadsStep({ catalogs, onBack }) {
+function DirectDownloadsStep({ catalogs }) {
   return (
     <section
       data-testid="direct-downloads-view"
       aria-label="Downloads diretos e atalhos rápidos"
       className="space-y-5 animate-fade-in"
     >
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <button
-          type="button"
-          data-testid="btn-back-to-chooser"
-          onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="h-4 w-4 text-emerald-400" />
-          <span>Voltar para início guiado</span>
-        </button>
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300">
-          <Zap className="h-3.5 w-3.5" />
-          <span>Downloads Diretos</span>
-        </span>
-      </div>
-
       <div className="rounded-3xl border border-slate-700/80 bg-[#172133] p-5 sm:p-7 shadow-xl space-y-5">
-        <h2 className="text-xl font-extrabold text-white">Acesso Rápido aos Arquivos</h2>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h2 className="text-xl font-extrabold text-white">Downloads Diretos</h2>
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+            <Zap className="h-3.5 w-3.5" />
+            <span>Acesso Rápido</span>
+          </span>
+        </div>
 
         <div className="divide-y divide-slate-800">
-          {/* PC */}
           <div className="py-3.5 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <Laptop className="h-5 w-5 text-emerald-400 shrink-0" />
@@ -476,14 +695,13 @@ function DirectDownloadsStep({ catalogs, onBack }) {
             </a>
           </div>
 
-          {/* Xbox 360 */}
           <div className="py-3.5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <Gamepad2 className="h-5 w-5 text-emerald-400 shrink-0" />
                 <div>
                   <p className="text-sm font-bold text-white">Console Xbox 360</p>
-                  <p className="text-xs text-slate-400">Xbox Companion (PC), ZIPs de celular e guia em vídeo</p>
+                  <p className="text-xs text-slate-400">Xbox Companion (PC Windows), ZIPs de celular e guia em vídeo</p>
                 </div>
               </div>
               <a
@@ -493,7 +711,7 @@ function DirectDownloadsStep({ catalogs, onBack }) {
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 no-underline shrink-0 transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Xbox Companion (.exe)</span>
+                <span>Xbox Companion (PC .exe)</span>
               </a>
             </div>
             <div className="flex flex-wrap gap-2 pl-0 sm:pl-8">
@@ -527,7 +745,6 @@ function DirectDownloadsStep({ catalogs, onBack }) {
             </div>
           </div>
 
-          {/* Xbox One / Series */}
           <div className="py-3.5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -569,7 +786,6 @@ function DirectDownloadsStep({ catalogs, onBack }) {
             </div>
           </div>
 
-          {/* Catalogos Online */}
           {catalogs.length > 0 && (
             <div className="py-3.5 space-y-2.5" data-testid="online-catalogs-section">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -591,7 +807,6 @@ function DirectDownloadsStep({ catalogs, onBack }) {
             </div>
           )}
 
-          {/* Acesso Legado Drive */}
           <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs text-slate-400">
               <FolderArchive className="h-4 w-4 shrink-0" />
@@ -615,18 +830,20 @@ function DirectDownloadsStep({ catalogs, onBack }) {
   );
 }
 
-export function Xbox360Access() {
+export function Xbox360Access({ forceMobile } = {}) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
+  const isMobile = typeof forceMobile === 'boolean' ? forceMobile : isMobileUserAgent();
+
   const [authStatus, setAuthStatus] = useState('loading');
   const [userSystems, setUserSystems] = useState([]);
   const [errorMsg, setErrorMsg] = useState('');
   const [boxImgSrc, setBoxImgSrc] = useState(XBOX360_URLS.productBoxImage);
+  const [hasVisitedGuide, setHasVisitedGuide] = useState(() => readGuideVisited());
 
-  // Tela ativa: 'choose' (Tela 1 super limpa), 'pc' | 'xbox360' | 'xboxone_series' (Tela 2 focada), ou 'direct'
   const [activeView, setActiveView] = useState(() =>
     searchParams.get('modo') === 'direto' ? 'direct' : 'choose',
   );
@@ -691,12 +908,6 @@ export function Xbox360Access() {
     [userSystems],
   );
 
-  const hasRghCatalog = useMemo(
-    () => entitledCatalogs.some((c) => c.id === 'xbox360rgh'),
-    [entitledCatalogs],
-  );
-
-  // Qual link de catalogo abrir quando o cliente quer "Ver lista de jogos" direto
   const primaryCatalogLink = useMemo(() => {
     return (
       entitledCatalogs.find((c) => c.id === 'xbox360rgh') ||
@@ -713,21 +924,38 @@ export function Xbox360Access() {
     }
   };
 
+  const handleMarkGuideVisited = () => {
+    persistGuideVisited();
+    setHasVisitedGuide(true);
+  };
+
+  const backLabel = activeView === 'direct' ? 'Voltar para início guiado' : 'Trocar aparelho';
+
   return (
     <AppLayout>
       <div className="max-w-2xl mx-auto pb-8">
-        {/* Retorno discreto para Meus Produtos */}
         <div className="mb-5">
-          <Link
-            to="/area-cliente"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white no-underline transition-colors"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Meus Produtos</span>
-          </Link>
+          {authStatus === 'authorized' && activeView !== 'choose' ? (
+            <button
+              type="button"
+              data-testid="btn-back-step"
+              onClick={() => openView('choose')}
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4 text-emerald-400" />
+              <span>{backLabel}</span>
+            </button>
+          ) : (
+            <Link
+              to="/area-cliente"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white no-underline transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Meus Produtos</span>
+            </Link>
+          )}
         </div>
 
-        {/* Estado: Carregando */}
         {authStatus === 'loading' && (
           <div
             data-testid="xbox360-loading"
@@ -738,7 +966,6 @@ export function Xbox360Access() {
           </div>
         )}
 
-        {/* Estado: Erro na consulta de direitos */}
         {authStatus === 'error' && (
           <div
             data-testid="xbox360-error"
@@ -768,7 +995,6 @@ export function Xbox360Access() {
           </div>
         )}
 
-        {/* Estado: Acesso Restrito */}
         {authStatus === 'denied' && (
           <div
             data-testid="xbox360-denied"
@@ -792,13 +1018,10 @@ export function Xbox360Access() {
           </div>
         )}
 
-        {/* Estado: Autorizado */}
         {authStatus === 'authorized' && (
           <>
-            {/* TELA 1: Vitrine limpa de produto entregue + 1 unica pergunta */}
             {activeView === 'choose' && (
               <div data-testid="device-chooser-view" className="space-y-6 animate-fade-in">
-                {/* Cabecalho de entrega do produto (visual imediato dos jogos) */}
                 <header className="relative overflow-hidden rounded-3xl border border-emerald-400/35 bg-gradient-to-br from-[#10301d] via-[#152232] to-[#0f172a] p-5 sm:p-7 shadow-2xl shadow-black/50">
                   <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-emerald-500/20 blur-3xl" />
 
@@ -828,7 +1051,6 @@ export function Xbox360Access() {
                   </div>
                 </header>
 
-                {/* Pergunta unica + 3 botoes gigantes */}
                 <section aria-labelledby="where-play-heading" className="space-y-3">
                   <h2
                     id="where-play-heading"
@@ -865,7 +1087,6 @@ export function Xbox360Access() {
                   </div>
                 </section>
 
-                {/* Barra discreta para recorrentes, lista de jogos e Drive legado */}
                 <div className="pt-4 border-t border-slate-800/90 space-y-3 text-center">
                   <button
                     type="button"
@@ -905,29 +1126,21 @@ export function Xbox360Access() {
               </div>
             )}
 
-            {/* TELA 2: Entrega focada exclusivamente no aparelho escolhido */}
             {activeView === 'pc' && (
-              <PcDeliveryStep userEmail={user?.email} onBack={() => openView('choose')} />
+              <PcDeliveryStep userEmail={user?.email} isMobile={isMobile} />
             )}
 
             {activeView === 'xbox360' && (
               <Xbox360DeliveryStep
-                hasRghCatalog={hasRghCatalog}
-                onBack={() => openView('choose')}
-              />
-            )}
-
-            {activeView === 'xboxone_series' && (
-              <XboxOneSeriesDeliveryStep onBack={() => openView('choose')} />
-            )}
-
-            {/* TELA 3: Downloads Diretos para usuario recorrente */}
-            {activeView === 'direct' && (
-              <DirectDownloadsStep
                 catalogs={entitledCatalogs}
-                onBack={() => openView('choose')}
+                hasVisitedGuide={hasVisitedGuide}
+                onMarkGuideVisited={handleMarkGuideVisited}
               />
             )}
+
+            {activeView === 'xboxone_series' && <XboxOneSeriesDeliveryStep />}
+
+            {activeView === 'direct' && <DirectDownloadsStep catalogs={entitledCatalogs} />}
           </>
         )}
       </div>
