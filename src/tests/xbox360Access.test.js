@@ -124,11 +124,17 @@ test('test_autoriza_conta_com_direito_xbox360_ou_rgh', async (t) => {
   renderXbox360Route('/access/xbox360');
 
   await waitFor(() => {
-    assert.ok(screen.getByText(/Central de Acesso — Plataforma Xbox 360/i));
+    assert.ok(screen.getByTestId('device-chooser-view'));
   });
+  assert.ok(screen.getByText(/Seus \+3\.000 Jogos de Xbox 360/i));
+  assert.ok(screen.getByText(/Onde você vai jogar\?/i));
   assert.ok(screen.getByTestId('device-card-pc'));
   assert.ok(screen.getByTestId('device-card-xbox360'));
   assert.ok(screen.getByTestId('device-card-xboxone_series'));
+  // Tela inicial limpa: sem paineis de instalacao ou catalogos empilhados competindo com a escolha
+  assert.equal(screen.queryByTestId('panel-pc'), null);
+  assert.equal(screen.queryByTestId('panel-xbox360'), null);
+  assert.equal(screen.queryByTestId('panel-xboxone-series'), null);
 });
 
 // EARS-3
@@ -148,7 +154,6 @@ test('test_bloqueia_conta_sem_direito_xbox360', async (t) => {
   assert.equal(screen.queryByTestId('legacy-drive-link'), null);
   assert.equal(screen.queryByTestId('device-card-pc'), null);
 
-  // Nenhum link de download oficial pode vazar na tela negada
   const allLinks = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
   assert.ok(!allLinks.includes(XBOX360_URLS.pcInstaller));
   assert.ok(!allLinks.includes(XBOX360_URLS.xbox360Companion));
@@ -185,10 +190,9 @@ test('test_falha_consulta_direitos_exibe_erro_e_nao_acesso_restrito', async (t) 
   assert.equal(screen.queryByTestId('xbox360-denied'), null, 'Nunca classificar erro como Acesso Restrito');
   assert.equal(screen.queryByText(/Acesso Restrito/i), null);
 
-  // Tentar novamente recupera e libera a pagina
   fireEvent.click(screen.getByRole('button', { name: /Tentar novamente/i }));
   await waitFor(() => {
-    assert.ok(screen.getByText(/Central de Acesso — Plataforma Xbox 360/i));
+    assert.ok(screen.getByTestId('device-chooser-view'));
   });
   assert.equal(calls, 2);
 });
@@ -204,33 +208,32 @@ test('test_modo_guiado_isola_conteudo_por_aparelho', async (t) => {
   renderXbox360Route('/access/xbox360');
 
   await waitFor(() => {
-    assert.ok(screen.getByTestId('device-empty-prompt'));
+    assert.ok(screen.getByTestId('device-chooser-view'));
   });
 
-  // 1) Selecionar PC: mostra RGS com conta e e-mail logado; nao mostra paineis dos consoles
+  // 1) Tocar em PC: troca para tela exclusiva de PC (some o seletor dos outros aparelhos)
   fireEvent.click(screen.getByTestId('device-card-pc'));
   const pcPanel = screen.getByTestId('panel-pc');
   assert.ok(pcPanel);
+  assert.equal(screen.queryByTestId('device-chooser-view'), null);
   assert.equal(screen.queryByTestId('panel-xbox360'), null);
   assert.equal(screen.queryByTestId('panel-xboxone-series'), null);
-  assert.ok(
-    Array.from(pcPanel.querySelectorAll('a')).some(
-      (a) => a.getAttribute('href') === XBOX360_URLS.pcInstaller,
-    ),
-    'Painel PC deve conter link do Instalar-RetroGameSystem.exe',
-  );
+  assert.equal(screen.getByTestId('cta-pc-download').getAttribute('href'), XBOX360_URLS.pcInstaller);
   assert.ok(
     screen.getByTestId('pc-logged-email-hint').textContent.includes('leigo@test.com'),
-    'Painel PC deve lembrar o e-mail logado da Area de Membros',
+    'Tela PC deve mostrar o e-mail logado',
   );
 
-  // 2) Selecionar Console Xbox 360: isola painel 360
+  // Voltar e escolher Console Xbox 360
+  fireEvent.click(screen.getByTestId('btn-change-device'));
+  assert.ok(screen.getByTestId('device-chooser-view'));
   fireEvent.click(screen.getByTestId('device-card-xbox360'));
   assert.ok(screen.getByTestId('panel-xbox360'));
   assert.equal(screen.queryByTestId('panel-pc'), null);
   assert.equal(screen.queryByTestId('panel-xboxone-series'), null);
 
-  // 3) Selecionar Xbox One / Series: isola painel One/Series com Xenia-UWP e guias
+  // Voltar e escolher Xbox One / Series
+  fireEvent.click(screen.getByTestId('btn-change-device'));
   fireEvent.click(screen.getByTestId('device-card-xboxone_series'));
   const oneSeriesPanel = screen.getByTestId('panel-xboxone-series');
   assert.ok(oneSeriesPanel);
@@ -266,12 +269,11 @@ test('test_xbox360_prioriza_pc_e_recolhe_celular_por_padrao', async (t) => {
     initialHrefs.includes(XBOX360_URLS.xbox360Companion),
     'Xbox Companion deve estar visivel por padrao',
   );
-  // Secao mobile recolhida por padrao
   assert.equal(screen.queryByTestId('xbox360-mobile-content'), null);
   assert.ok(!initialHrefs.includes(XBOX360_URLS.xbox360BadAvatarZip));
   assert.ok(!initialHrefs.includes(XBOX360_URLS.xbox360AuroraRghZip));
 
-  // Ao abrir "Nao tenho computador", exibe os dois ZIPs e o catalogo RGH
+  // Ao expandir "Nao tenho computador", exibe os dois ZIPs e a lista de jogos RGH
   fireEvent.click(screen.getByTestId('toggle-xbox360-mobile'));
   const mobileContent = screen.getByTestId('xbox360-mobile-content');
   const mobileHrefs = Array.from(mobileContent.querySelectorAll('a')).map((a) =>
@@ -311,6 +313,11 @@ test('test_modo_downloads_diretos_expoe_todos_links_oficiais', async (t) => {
   assert.ok(hrefs.includes('/acesso/xbox360rgh'), 'Deve conter catalogo RGH');
   assert.ok(hrefs.includes('/acesso/xbox360'), 'Deve conter catalogo ISO');
   assert.ok(hrefs.includes('/acesso/xbox'), 'Deve conter catalogo Xbox Classico');
+  assert.ok(hrefs.includes(XBOX360_URLS.legacyDrive), 'Deve conter Drive legado');
+
+  // Voltar para o inicio guiado funciona em 1 clique
+  fireEvent.click(screen.getByTestId('btn-back-to-chooser'));
+  assert.ok(screen.getByTestId('device-chooser-view'));
 });
 
 // EARS-8
@@ -331,7 +338,7 @@ test('test_catalogos_online_respeitam_direitos_da_conta', async (t) => {
     data: { success: true, systems: ['xbox360rgh'] },
   }));
 
-  renderXbox360Route('/access/xbox360');
+  renderXbox360Route('/access/xbox360?modo=direto');
 
   await waitFor(() => {
     assert.ok(screen.getByTestId('online-catalogs-section'));
@@ -339,7 +346,6 @@ test('test_catalogos_online_respeitam_direitos_da_conta', async (t) => {
   assert.ok(screen.getByTestId('catalog-link-xbox360rgh'));
   assert.equal(screen.queryByTestId('catalog-link-xbox360'), null);
   assert.equal(screen.queryByTestId('catalog-link-xbox'), null);
-  assert.ok(screen.getByText(/não precisa baixar jogos por aqui/i));
 });
 
 // EARS-9
@@ -353,7 +359,7 @@ test('test_exibe_acesso_legado_drive_discreto', async (t) => {
   renderXbox360Route('/access/xbox360');
 
   await waitFor(() => {
-    assert.ok(screen.getByTestId('legacy-drive-section'));
+    assert.ok(screen.getByTestId('legacy-drive-link'));
   });
   const driveLink = screen.getByTestId('legacy-drive-link');
   assert.equal(driveLink.getAttribute('href'), XBOX360_URLS.legacyDrive);
@@ -386,7 +392,6 @@ test('test_product_card_navega_internamente_para_access_e_mantem_externos', (t) 
     null,
   );
 
-  // 1) Produto com link /access/xbox360 navega na mesma aba (sem target=_blank)
   const internalOwned = {
     productid: 9021119,
     title: 'Plataforma Xbox 360',
@@ -406,7 +411,6 @@ test('test_product_card_navega_internamente_para_access_e_mantem_externos', (t) 
   assert.equal(internalLink.getAttribute('target'), null);
   unmount();
 
-  // 2) Produto com link externo continua abrindo em nova aba
   const externalOwned = {
     productid: 9021116,
     title: 'Plataforma Sony',
