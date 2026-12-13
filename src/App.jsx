@@ -14,6 +14,7 @@ import { PtBrAccess as PtBrAccessPapper } from './pages/access/pappersoccerplaye
 import { PtBrAccess as PtBrAccessTrofeu } from './pages/access/trofeu/ptbr';
 import { PtBrAccess as PtBrAccessHLP } from './pages/access/HLP World Cup 2026 Group, Matches & Scores Printable/ptbr';
 import { PtBrAccess as PtBrAccessMug } from './pages/access/mugcuparts/ptbr';
+import { Xbox360Access } from './pages/access/xbox360/Xbox360Access';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 function App() {
@@ -71,6 +72,14 @@ function App() {
         />
 
         {/* Páginas de Acesso protegidas */}
+        <Route
+          path="/access/xbox360"
+          element={
+            <ProtectedRoute>
+              <Xbox360Access />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/access/worldcup/ptbr"
           element={

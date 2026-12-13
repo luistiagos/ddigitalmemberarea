@@ -1,11 +1,45 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, Lock, Unlock, Check, CheckCircle2, Eye } from 'lucide-react';
+import { Link, useInRouterContext } from 'react-router-dom';
+import { ArrowRight, ExternalLink, Lock, Unlock, Check, CheckCircle2, Eye } from 'lucide-react';
 import ProductPreviewModal from '@/components/ProductPreviewModal';
 import UnifiedPaymentModal from '@/components/UnifiedPaymentModal';
 import ProductArtworkStage from '@/components/ProductArtworkStage';
 import { TRANSLATIONS } from '@/pages/translations';
 import { formatCurrency, normalizeCurrency } from '@/utils/memberAreaPricing';
 import { getEffectiveProductImage, MULTIGAMES_FALLBACK } from '@/utils/productImages';
+
+const INTERNAL_MEMBER_AREA_HOSTS = new Set([
+  'digitalmemberarea.digitalstoregames.com',
+]);
+
+/**
+ * Resolve caminho relativo interno para paginas de entrega dedicadas (`/access/...`)
+ * hospedadas na propria SPA da Area de Membros.
+ * Mantem `null` para links externos (Google Drive, Docs) e para `/acesso` legado.
+ */
+export function resolveInternalAccessRoute(deliverlink) {
+  if (!deliverlink || typeof deliverlink !== 'string') return null;
+  const trimmed = deliverlink.trim();
+  if (trimmed.startsWith('/access/')) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const currentHost =
+      typeof window !== 'undefined' && window.location?.hostname
+        ? window.location.hostname.toLowerCase()
+        : '';
+    const host = parsed.hostname.toLowerCase();
+    const isSameMemberHost =
+      INTERNAL_MEMBER_AREA_HOSTS.has(host) || (currentHost !== '' && host === currentHost);
+    if (isSameMemberHost && parsed.pathname.startsWith('/access/')) {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 /**
  * Card de produto para a área do cliente.
@@ -31,6 +65,8 @@ export function ProductCard({
   const [imgSrc, setImgSrc] = useState(effectiveImage);
   const [localPreviewOpen, setLocalPreviewOpen] = useState(false);
   const [localPayOpen, setLocalPayOpen] = useState(false);
+  const inRouter = useInRouterContext();
+  const internalAccessRoute = inRouter ? resolveInternalAccessRoute(deliverlink) : null;
 
   useEffect(() => {
     setImgSrc(effectiveImage);
@@ -62,16 +98,27 @@ export function ProductCard({
 
             <div>
               {deliverlink ? (
-                <a
-                  href={deliverlink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => onAccess?.(product)}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:from-emerald-700 active:to-green-700 text-white font-bold text-sm py-3 px-7 transition-all w-full sm:w-auto no-underline shadow-lg shadow-emerald-950/40"
-                >
-                  <ExternalLink className="h-4 w-4 shrink-0 text-white" />
-                  <span>{t.accessBtn}</span>
-                </a>
+                internalAccessRoute ? (
+                  <Link
+                    to={internalAccessRoute}
+                    onClick={() => onAccess?.(product)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:from-emerald-700 active:to-green-700 text-white font-bold text-sm py-3 px-7 transition-all w-full sm:w-auto no-underline shadow-lg shadow-emerald-950/40"
+                  >
+                    <span>{t.accessBtn}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-white" />
+                  </Link>
+                ) : (
+                  <a
+                    href={deliverlink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => onAccess?.(product)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:from-emerald-700 active:to-green-700 text-white font-bold text-sm py-3 px-7 transition-all w-full sm:w-auto no-underline shadow-lg shadow-emerald-950/40"
+                  >
+                    <ExternalLink className="h-4 w-4 shrink-0 text-white" />
+                    <span>{t.accessBtn}</span>
+                  </a>
+                )
               ) : (
                 <span className="text-xs text-slate-300 italic">{t.noAccessLink}</span>
               )}
@@ -95,16 +142,27 @@ export function ProductCard({
           <p className="text-xs text-slate-200">{t.enjoyMsg}</p>
           <div className="mt-auto">
             {deliverlink ? (
-              <a
-                href={deliverlink}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onAccess?.(product)}
-                className="inline-flex items-center gap-2 justify-center rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:from-emerald-700 active:to-green-700 text-white font-bold text-sm py-2.5 px-6 transition-all w-full no-underline shadow-md"
-              >
-                <ExternalLink className="h-4 w-4 shrink-0 text-white" />
-                <span>{t.accessBtn}</span>
-              </a>
+              internalAccessRoute ? (
+                <Link
+                  to={internalAccessRoute}
+                  onClick={() => onAccess?.(product)}
+                  className="inline-flex items-center gap-2 justify-center rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:from-emerald-700 active:to-green-700 text-white font-bold text-sm py-2.5 px-6 transition-all w-full no-underline shadow-md"
+                >
+                  <span>{t.accessBtn}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-white" />
+                </Link>
+              ) : (
+                <a
+                  href={deliverlink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => onAccess?.(product)}
+                  className="inline-flex items-center gap-2 justify-center rounded-xl bg-gradient-to-r from-emerald-600 to-green-600 hover:from-emerald-500 hover:to-green-500 active:from-emerald-700 active:to-green-700 text-white font-bold text-sm py-2.5 px-6 transition-all w-full no-underline shadow-md"
+                >
+                  <ExternalLink className="h-4 w-4 shrink-0 text-white" />
+                  <span>{t.accessBtn}</span>
+                </a>
+              )
             ) : (
               <span className="text-xs text-slate-300 italic">{t.noAccessLink}</span>
             )}
