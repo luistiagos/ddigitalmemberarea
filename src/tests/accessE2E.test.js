@@ -438,8 +438,8 @@ test('E2E - Hub: Filtragem Instant√¢nea por Query e Fabricante sem nova requisi√
   const entitledUserSystems = ['ps2', 'psx', 'snes', 'megadrive', 'mastersystem', 'dreamcast'];
   const platforms = filterPlatformsByEntitlements(ALL_PLATFORMS, entitledUserSystems);
 
-  // Deve conter 6 plataformas liberadas
-  assert.equal(platforms.length, 6);
+  // Deve conter 7 plataformas liberadas (ps2 libera tambem ps2iso para OPL)
+  assert.equal(platforms.length, 7);
 
   // Filtro por fabricante Sega
   const segaPlatforms = filterHubPlatforms(platforms, '', 'Sega');

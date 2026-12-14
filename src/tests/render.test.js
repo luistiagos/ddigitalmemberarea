@@ -131,7 +131,7 @@ test('Hub: "Tentar Novamente" refaz a consulta e mostra os sistemas liberados', 
   });
   renderAt(HUB);
   fireEvent.click(await screen.findByText('Tentar Novamente'));
-  await screen.findByText(/2 sistemas liberados/);
+  await screen.findByText(/3 sistemas liberados/);
   assert.equal(get.mock.callCount(), 2);
 });
 
@@ -271,4 +271,61 @@ test('catalogo Xbox 360 RGH: sem aviso de ISO', async (t) => {
   renderAt('/acesso/xbox360rgh');
   await screen.findByText(/formato extraído pronto/);
   assert.equal(screen.queryByRole('note'), null);
+});
+
+// docs/modules/area-membros/changes/2026-12-14-catalogo-ps2iso-opl/spec.md
+test('catalogo PlayStation 2: mostra aviso de OPL com link para /acesso/ps2iso e mantem jogos CHD intactos', async (t) => {
+  setup(t, async () => ({ data: { success: true, systems: ['ps2'] } }));
+  const post = mock.method(axios, 'post', async () => ({
+    data: {
+      entries: [
+        { path: 'God of War (USA).chd', link: 'https://huggingface.co/datasets/luisluis123/ps2chd/resolve/main/God%20of%20War.chd', cover2d_url: 'https://cdn/gow.png' },
+        { path: 'Grand Theft Auto - San Andreas (BR).iso', link: 'https://huggingface.co/datasets/luisluis123/ps2mod/resolve/main/GTA.iso', cover2d_url: 'https://cdn/gta.png' },
+      ],
+    },
+  }));
+  t.after(() => post.mock.restore());
+  renderAt('/acesso/ps2');
+
+  const aviso = await screen.findByRole('note');
+  assert.match(aviso.textContent, /\.chd/i);
+  assert.match(aviso.textContent, /OPL/);
+  const link = screen.getByRole('link', { name: 'Abrir o catálogo PlayStation 2 ISO (OPL)' });
+  assert.equal(link.getAttribute('href'), '/acesso/ps2iso');
+  // /acesso/ps2 segue inalterado com os dois jogos (incluindo o CHD)
+  await screen.findByText('God of War');
+  await screen.findByText('Grand Theft Auto - San Andreas');
+  assert.equal(screen.queryByText('Acesso Restrito'), null);
+});
+
+test('catalogo PlayStation 2: clicar no link do aviso navega para /acesso/ps2iso sem aviso e filtrando CHD', async (t) => {
+  setup(t, async () => ({ data: { success: true, systems: ['ps2'] } }));
+  const post = mock.method(axios, 'post', async () => ({
+    data: {
+      entries: [
+        { path: 'God of War (USA).chd', link: 'https://huggingface.co/datasets/luisluis123/ps2chd/resolve/main/God%20of%20War.chd', cover2d_url: 'https://cdn/gow.png' },
+        { path: '007 - Quantum of Solace (USA).iso', link: 'https://archive.org/download/ps2-redump-usa-chd-part-0/007.chd', cover2d_url: 'https://cdn/007.png' },
+        { path: 'Grand Theft Auto - San Andreas (BR).iso', link: 'https://huggingface.co/datasets/luisluis123/ps2mod/resolve/main/GTA.iso', cover2d_url: 'https://cdn/gta.png' },
+      ],
+    },
+  }));
+  t.after(() => post.mock.restore());
+  renderAt('/acesso/ps2');
+
+  await screen.findByText('God of War');
+  const link = screen.getByRole('link', { name: 'Abrir o catálogo PlayStation 2 ISO (OPL)' });
+  fireEvent.click(link);
+
+  await screen.findByText(/apenas em formato ISO \(sem CHD\)/);
+  assert.equal(screen.queryByRole('note'), null);
+  await screen.findByText('Grand Theft Auto - San Andreas');
+  assert.equal(screen.queryByText('God of War'), null);
+  assert.equal(screen.queryByText('007 - Quantum of Solace'), null);
+  assert.equal(post.mock.calls.every((c) => c.arguments[1]?.mnemonicos?.[0]?.name === 'ps2'), true);
+});
+
+test('catalogo PlayStation 2 ISO (OPL): sem direito a ps2 mostra Acesso Restrito', async (t) => {
+  setup(t, async () => ({ data: { success: true, systems: ['wii', 'xbox360'] } }));
+  renderAt('/acesso/ps2iso');
+  await screen.findByText('Acesso Restrito');
 });

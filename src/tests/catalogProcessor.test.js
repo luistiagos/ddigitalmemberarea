@@ -16,6 +16,8 @@ import {
   resolveVersionDownloadLink,
   getHfDownloadFileName,
   toHfSavedFileName,
+  getUrlFileExtension,
+  isPs2OplCompatibleEntry,
 } from '../pages/access/utils/catalogProcessor.js';
 
 test('getBaseTitle - strips file extension and tags', () => {
@@ -355,4 +357,75 @@ test('toHfSavedFileName - reproduz o nome que o navegador salva (cabecalhos reai
   assert.equal(toHfSavedFileName('007_Tomorrow-Never-Dies.chd'), '007_Tomorrow-Never-Dies.chd');
   assert.equal(toHfSavedFileName(''), '');
   assert.equal(toHfSavedFileName(null), '');
+});
+
+// docs/modules/area-membros/changes/2026-12-14-catalogo-ps2iso-opl/spec.md
+test('isPs2OplCompatibleEntry e processAndGroupEntries (ps2iso) - exclui CHD e BIN pela extensao real do link e preserva ISO/compactados sem alterar ps2', () => {
+  assert.equal(getUrlFileExtension('https://huggingface.co/datasets/luisluis123/ps2chd/resolve/main/Game.chd?download=true'), 'chd');
+  assert.equal(getUrlFileExtension('https://dubsgamer.com/go/abc123'), '');
+
+  const rawEntries = [
+    // CHD real (HF) -> excluir
+    { path: 'God of War (USA).chd', link: 'https://huggingface.co/datasets/luisluis123/ps2chd/resolve/main/God%20of%20War%20(USA).chd', cover2d_url: 'https://cdn/gow.png' },
+    // Path .iso mas link .chd (caso real do manifesto ps2-redump-usa-chd) -> excluir
+    { path: '007 - Quantum of Solace (USA).iso', link: 'https://archive.org/download/ps2-redump-usa-chd-part-0/007.chd', cover2d_url: 'https://cdn/007.png' },
+    // Link sem extensao mas path/format .chd -> excluir
+    { path: 'HiddenChd.chd', link: 'https://dubsgamer.com/go/chd1', cover2d_url: 'https://cdn/h1.png' },
+    { path: 'HiddenChdFmt', format: 'chd', link: 'https://dubsgamer.com/go/chd2', cover2d_url: 'https://cdn/h2.png' },
+    // BIN bruto -> excluir
+    { path: 'Marvel vs. Capcom 2.chd', format: 'chd', link: 'https://archive.org/download/playstation2_essentials/Marvel.bin', cover2d_url: 'https://cdn/mvc2.png' },
+    // ISO direto (HF) -> manter
+    { path: 'Grand Theft Auto - San Andreas (BR).iso', link: 'https://huggingface.co/datasets/luisluis123/ps2mod/resolve/main/GTA_SA.iso', cover2d_url: 'https://cdn/gta.png' },
+    // Compactado .7z (Archive) -> manter
+    { path: 'God of War (Europe).7z', link: 'https://archive.org/download/ps2-eu-roms321com/all/God%20of%20War.7z', cover2d_url: 'https://cdn/gow.png' },
+    // Redirect sem extensao (dubsgamer rar com ISO) -> manter
+    { path: 'Bomba Patch 2026.iso', format: 'rar', link: 'https://dubsgamer.com/go/bp26', cover2d_url: 'https://cdn/bp.png' },
+    // Path .chd rotulado errado no banco mas link .iso real -> manter e normalizar extensao para .iso
+    { path: 'Dark Cloud.chd', format: 'chd', link: 'https://archive.org/download/playstation2_essentials/Dark%20Cloud.iso', cover2d_url: 'https://cdn/dc.png' },
+    // Path .chd rotulado errado no banco mas link .7z real -> manter e normalizar extensao para .7z
+    { path: 'Downforce.chd', format: 'chd', link: 'https://archive.org/download/ps2japanredumpmissing/Downforce.7z', cover2d_url: 'https://cdn/df.png' },
+  ];
+
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[0]), false);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[1]), false);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[2]), false);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[3]), false);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[4]), false);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[5]), true);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[6]), true);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[7]), true);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[8]), true);
+  assert.equal(isPs2OplCompatibleEntry(rawEntries[9]), true);
+
+  // ps2iso: filtra CHD/BIN e normaliza path .chd cujo link real e .iso/.7z
+  const groupedIso = processAndGroupEntries(rawEntries, { id: 'ps2iso', mnemonic: 'ps2', filterCustom: 'ps2iso' });
+  const isoTitles = groupedIso.map((g) => g.displayTitle);
+  assert.equal(groupedIso.length, 5);
+  assert.ok(isoTitles.includes('God of War'));
+  assert.ok(isoTitles.includes('Grand Theft Auto - San Andreas'));
+  assert.ok(isoTitles.includes('Bomba Patch 2026'));
+  assert.ok(isoTitles.includes('Dark Cloud'));
+  assert.ok(isoTitles.includes('Downforce'));
+  assert.ok(!isoTitles.includes('007 - Quantum of Solace'));
+  assert.ok(!isoTitles.includes('Marvel vs. Capcom 2'));
+
+  // Nenhuma versao em ps2iso pode apontar para .chd nem exibir formato CHD
+  const allIsoVersions = groupedIso.flatMap((g) => g.versions);
+  assert.equal(allIsoVersions.some((v) => /\.chd(\?|#|$)/i.test(v.link)), false);
+  assert.equal(allIsoVersions.some((v) => v.format === 'CHD'), false);
+  assert.equal(allIsoVersions.some((v) => /\.chd$/i.test(v.rawPath)), false);
+
+  const darkCloud = groupedIso.find((g) => g.displayTitle === 'Dark Cloud');
+  assert.equal(darkCloud.versions[0].rawPath, 'Dark Cloud.iso');
+  assert.equal(darkCloud.versions[0].format, 'ISO');
+
+  const downforce = groupedIso.find((g) => g.displayTitle === 'Downforce');
+  assert.equal(downforce.versions[0].rawPath, 'Downforce.7z');
+  assert.equal(downforce.versions[0].format, '7Z');
+
+  // ps2 padrao NAO e alterado: continua incluindo CHD normalmente
+  const groupedPs2 = processAndGroupEntries(rawEntries, { id: 'ps2', mnemonic: 'ps2' });
+  const gowPs2 = groupedPs2.find((g) => g.displayTitle === 'God of War');
+  assert.equal(gowPs2.versions.length, 2);
+  assert.ok(gowPs2.versions.some((v) => v.format === 'CHD'));
 });

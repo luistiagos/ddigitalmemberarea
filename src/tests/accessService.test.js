@@ -8,9 +8,10 @@ test('filterPlatformsByEntitlements - returns only entitled platforms', () => {
   const userSystems = ['ps2', 'atomiswave'];
   const filtered = filterPlatformsByEntitlements(ALL_PLATFORMS, userSystems);
 
-  assert.equal(filtered.length, 2);
+  assert.equal(filtered.length, 3);
   const ids = filtered.map((p) => p.id);
   assert.ok(ids.includes('ps2'));
+  assert.ok(ids.includes('ps2iso'));
   assert.ok(ids.includes('atomiswave'));
 });
 

@@ -16,10 +16,11 @@ test('test_hub_renders_entitled_platforms', () => {
   const userSystems = ['atomiswave', 'ps2'];
   const platforms = filterPlatformsByEntitlements(ALL_PLATFORMS, userSystems);
 
-  assert.equal(platforms.length, 2);
+  assert.equal(platforms.length, 3);
   const ids = platforms.map((p) => p.id);
   assert.ok(ids.includes('atomiswave'));
   assert.ok(ids.includes('ps2'));
+  assert.ok(ids.includes('ps2iso'));
   assert.ok(!ids.includes('wii'));
 });
 
@@ -27,18 +28,18 @@ test('test_hub_client_filter', () => {
   const userSystems = ['ps2', 'psx', 'wii', 'snes', 'dreamcast', 'mastersystem'];
   const platforms = filterPlatformsByEntitlements(ALL_PLATFORMS, userSystems);
 
-  // Busca por name
-  assert.equal(filterHubPlatforms(platforms, 'playstation', 'all').length, 2);
+  // Busca por name (PlayStation 2, PlayStation 2 ISO (OPL), PlayStation 1)
+  assert.equal(filterHubPlatforms(platforms, 'playstation', 'all').length, 3);
   // Busca por shortName
   assert.equal(filterHubPlatforms(platforms, 'snes', 'all').length, 1);
   // Busca por company
   assert.equal(filterHubPlatforms(platforms, 'nintendo', 'all').length, 2);
   // Busca por company especifica (Sony nao esta no name/shortName/mnemonic de PS1 nem PS2)
-  assert.equal(filterHubPlatforms(platforms, 'sony', 'all').length, 2);
+  assert.equal(filterHubPlatforms(platforms, 'sony', 'all').length, 3);
   // Busca por mnemonic (psx -> ps1)
   assert.equal(filterHubPlatforms(platforms, 'psx', 'all').length, 1);
   // Filtro por chip de fabricante
-  assert.equal(filterHubPlatforms(platforms, '', 'Sony').length, 2);
+  assert.equal(filterHubPlatforms(platforms, '', 'Sony').length, 3);
   assert.equal(filterHubPlatforms(platforms, '', 'Sega').length, 2);
   assert.equal(filterHubPlatforms(platforms, 'wii', 'Sony').length, 0);
   assert.equal(filterHubPlatforms(platforms, 'sony', 'Nintendo').length, 0);
