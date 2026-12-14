@@ -11,8 +11,30 @@ export const ALL_PLATFORMS = [
     "caseClass": "case-ps2",
     "libretro": "Sony_-_PlayStation_2",
     "tagline": "A maior e mais lendária biblioteca de jogos de todos os tempos",
+    "notice": {
+      "text": "Este catálogo inclui jogos em formato .chd (voltado para emulação), que não funcionam no console PlayStation 2 físico via OPL.",
+      "alternative": "ps2iso",
+      "alternativeText": "Quer jogar no PlayStation 2 físico via OPL? Baixe do catálogo PlayStation 2 ISO (OPL), que contém apenas jogos em formato ISO (sem CHD).",
+      "alternativeLabel": "Abrir o catálogo PlayStation 2 ISO (OPL)"
+    },
     "approxCount": "19.723 Jogos",
     "romCount": 19723
+  },
+  {
+    "id": "ps2iso",
+    "name": "PlayStation 2 ISO (OPL)",
+    "shortName": "PS2 ISO",
+    "mnemonic": "ps2",
+    "company": "Sony",
+    "color": "#003791",
+    "accent": "#0072ce",
+    "headerBg": "#002666",
+    "caseClass": "case-ps2",
+    "libretro": "Sony_-_PlayStation_2",
+    "filterCustom": "ps2iso",
+    "tagline": "Acervo apenas em formato ISO (sem CHD), compatível com console PlayStation 2 físico via OPL",
+    "approxCount": "13.913 Jogos",
+    "romCount": 13913
   },
   {
     "id": "wii",

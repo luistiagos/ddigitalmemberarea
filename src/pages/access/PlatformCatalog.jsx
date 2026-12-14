@@ -4,7 +4,7 @@ import { Gamepad2, ArrowLeft, RefreshCw, AlertTriangle, ShieldAlert } from 'luci
 import { useAuth } from '@/hooks/useAuth';
 import { clearAuth, buildLoginRedirect } from '@/utils/auth';
 import { logApiError } from '@/utils/logError';
-import { getUserEntitledSystems, getPlatformManifest, classifyEntitlementResult } from '@/services/accessService';
+import { getUserEntitledSystems, getPlatformManifest, classifyEntitlementResult, isPlatformEntitled } from '@/services/accessService';
 import { getCachedCatalog, setCachedCatalog } from '@/services/accessCache';
 import { ALL_PLATFORMS } from './data/platformsData';
 import { processAndGroupEntries, processAndGroupEntriesAsync, isGroupedCatalogCache, hydrateGroupedCatalog, sortCatalogGames } from './utils/catalogProcessor';
@@ -15,12 +15,17 @@ import './acesso.css';
 
 const BATCH_SIZE = 48;
 
-/** Aviso do catalogo (ex.: ISO no Xbox 360). O catalogo alternativo so e oferecido a quem tem
+/** Aviso do catalogo (ex.: ISO no Xbox 360, CHD no PS2). O catalogo alternativo so e oferecido a quem tem
  * o direito a ele: sem isso, o link levaria a "Acesso Restrito". */
 export function CatalogNotice({ notice, entitledSystems }) {
   const alt = notice.alternative;
-  const temAlternativa = Boolean(alt) && (entitledSystems || []).some(
-    (s) => String(s).toLowerCase() === alt.toLowerCase());
+  const altPlatform = alt
+    ? ALL_PLATFORMS.find((p) => p.id.toLowerCase() === alt.toLowerCase())
+    : null;
+  const temAlternativa = Boolean(alt) && isPlatformEntitled(
+    altPlatform || { id: alt },
+    entitledSystems,
+  );
   return (
     <div role="note" className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-100">
       <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
@@ -71,6 +76,7 @@ export function PlatformCatalog() {
   const [toastMessage, setToastMessage] = useState('');
 
   const sentinelRef = useRef(null);
+  const activePlatformIdRef = useRef(null);
 
   // Mapeia aliases e encontra a plataforma
   const platform = useMemo(() => {
@@ -79,10 +85,13 @@ export function PlatformCatalog() {
     const aliasMap = { psx: 'ps1', lynx: 'camplynx', samcoupe: 'simcoupe' };
     const targetId = aliasMap[cleanId] || cleanId;
 
-    return ALL_PLATFORMS.find(
-      (p) => p.id.toLowerCase() === targetId || (p.mnemonic && p.mnemonic.toLowerCase() === targetId)
+    return (
+      ALL_PLATFORMS.find((p) => p.id.toLowerCase() === targetId) ||
+      ALL_PLATFORMS.find((p) => p.mnemonic && p.mnemonic.toLowerCase() === targetId)
     );
   }, [platformId]);
+
+  activePlatformIdRef.current = platform?.id || null;
 
   // Aplica tema visual dinâmico do console
   useEffect(() => {
@@ -96,43 +105,60 @@ export function PlatformCatalog() {
 
   // Carrega Catálogo com Caching IndexedDB (armazena o resultado já agrupado para restaurar sem bloquear a UI)
   const loadCatalog = async (forceRefresh = false) => {
-    if (!platform) return;
+    const targetPlatform = platform;
+    if (!targetPlatform) return;
     setCatalogLoading(true);
     setError(null);
 
     try {
       let cached = null;
       if (!forceRefresh) {
-        cached = await getCachedCatalog(platform.id);
+        cached = await getCachedCatalog(targetPlatform.id);
       }
+      if (activePlatformIdRef.current !== targetPlatform.id) return;
 
       let grouped = [];
       if (cached && cached.length > 0) {
-        grouped = hydrateGroupedCatalog(cached, platform);
+        grouped = hydrateGroupedCatalog(cached, targetPlatform);
         if (!isGroupedCatalogCache(cached) && grouped.length > 0) {
-          setCachedCatalog(platform.id, grouped);
+          setCachedCatalog(targetPlatform.id, grouped);
         }
       } else {
         // Plataforma que junta romsets (MAME) pede todos numa chamada; as demais, o proprio mnemonico.
-        const entries = await getPlatformManifest(platform.sourceMnemonics || platform.mnemonic);
+        const entries = await getPlatformManifest(targetPlatform.sourceMnemonics || targetPlatform.mnemonic);
+        if (activePlatformIdRef.current !== targetPlatform.id) return;
         setRawGames(entries || []);
-        grouped = await processAndGroupEntriesAsync(entries || [], platform);
+        grouped = await processAndGroupEntriesAsync(entries || [], targetPlatform);
+        if (activePlatformIdRef.current !== targetPlatform.id) return;
         if (grouped.length > 0) {
-          setCachedCatalog(platform.id, grouped);
+          setCachedCatalog(targetPlatform.id, grouped);
         }
       }
 
       setGroupedGames(grouped);
       setRenderedCount(BATCH_SIZE);
     } catch (err) {
+      if (activePlatformIdRef.current !== targetPlatform.id) return;
       console.error('Erro ao carregar catálogo da plataforma:', err);
       const userMsg = 'Falha de conexão com a base de jogos.';
       setError(userMsg);
       logApiError('PlatformCatalog.jsx', 'loadCatalog', err, userMsg);
     } finally {
-      setCatalogLoading(false);
+      if (activePlatformIdRef.current === targetPlatform.id) {
+        setCatalogLoading(false);
+      }
     }
   };
+
+  // Limpa o estado do catálogo anterior ao trocar de plataforma na mesma rota (ex.: /acesso/ps2 -> /acesso/ps2iso)
+  useEffect(() => {
+    setRawGames([]);
+    setGroupedGames([]);
+    setRenderedCount(BATCH_SIZE);
+    setSearchQuery('');
+    setSelectedRegion('all');
+    setSelectedGame(null);
+  }, [platform?.id]);
 
   // Verificação de Direitos de Acesso do Usuário para esta Plataforma
   const checkAuthorization = useCallback(async (isMountedRef = { current: true }) => {

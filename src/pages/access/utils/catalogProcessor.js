@@ -377,6 +377,38 @@ export function computePopularityScore(displayTitle, rawPath, versionsCount, has
   return score;
 }
 
+export function getUrlFileExtension(url) {
+  if (!url || typeof url !== 'string') return '';
+  const clean = url.trim().split(/[?#]/)[0];
+  const match = clean.match(/\.([a-z0-9]{1,6})$/i);
+  return match ? match[1].toLowerCase() : '';
+}
+
+function getPathFileExtension(rawPath) {
+  if (!rawPath || typeof rawPath !== 'string') return '';
+  const match = rawPath.trim().match(/\.([a-z0-9]{1,6})$/i);
+  return match ? match[1].toLowerCase() : '';
+}
+
+/**
+ * Verifica se uma entrada do manifesto `ps2` é compatível com PlayStation 2 físico via OPL
+ * (apenas imagens ISO ou arquivos compactados que contêm ISO; exclui `.chd` e `.bin`).
+ * A extensão real do link tem precedência sobre `path`, pois o catálogo possui entradas com
+ * `path` `.iso` apontando para links `.chd` (e entradas com `path` `.chd` apontando para `.iso`/`.7z`).
+ */
+export function isPs2OplCompatibleEntry(entry) {
+  if (!entry || typeof entry !== 'object') return false;
+  const linkExt = getUrlFileExtension(entry.link);
+  const pathExt = getPathFileExtension(entry.path);
+  const fmt = String(entry.format || '').trim().toLowerCase();
+
+  if (linkExt === 'chd' || linkExt === 'bin') return false;
+  if (!linkExt && (pathExt === 'chd' || pathExt === 'bin' || fmt === 'chd' || fmt === 'bin')) {
+    return false;
+  }
+  return true;
+}
+
 /**
  * Deduplica e agrupa uma lista crua de entradas de catálogo da plataforma.
  */
@@ -403,6 +435,17 @@ export function processAndGroupEntries(rawEntries, platform) {
       const p = (e.path || '').toLowerCase();
       return p.includes('gta') || p.includes('grand theft auto');
     });
+  } else if (platform?.filterCustom === 'ps2iso') {
+    processed = rawEntries
+      .filter(isPs2OplCompatibleEntry)
+      .map((e) => {
+        const rawPath = e.path || '';
+        const linkExt = getUrlFileExtension(e.link);
+        if (/\.chd$/i.test(rawPath) && linkExt && linkExt !== 'chd') {
+          return { ...e, path: rawPath.replace(/\.chd$/i, `.${linkExt}`) };
+        }
+        return e;
+      });
   }
 
   const groups = [];
