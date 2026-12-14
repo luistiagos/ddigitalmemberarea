@@ -127,7 +127,7 @@ test('test_autoriza_conta_com_direito_xbox360_ou_rgh', async (t) => {
   await waitFor(() => {
     assert.ok(screen.getByTestId('device-chooser-view'));
   });
-  assert.ok(screen.getByText(/Seus \+3\.000 Jogos de Xbox 360/i));
+  assert.ok(screen.getByText(/Sistema Xbox 360/i));
   assert.ok(screen.getByText(/Onde você vai jogar\?/i));
   assert.ok(screen.getByTestId('device-card-pc'));
   assert.ok(screen.getByTestId('device-card-xbox360'));

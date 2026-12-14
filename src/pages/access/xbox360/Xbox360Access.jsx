@@ -147,7 +147,7 @@ function PcDeliveryStep({ userEmail, isMobile }) {
             Jogar no PC ou Notebook
           </h2>
           <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
-            Baixe o aplicativo no seu computador Windows. Os <strong>+3.000 jogos</strong> já estão
+            Baixe o aplicativo no seu computador Windows. Os <strong>jogos</strong> já estão
             dentro dele — é só escolher e jogar.
           </p>
         </div>
@@ -301,7 +301,7 @@ function Xbox360DeliveryStep({ catalogs, hasVisitedGuide, onMarkGuideVisited }) 
             Colocar os Jogos no Xbox 360
           </h2>
           <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto leading-relaxed">
-            O console Xbox 360 não baixa jogos direto nele. Nosso{' '}
+            Nosso{' '}
             <strong>Guia Passo a Passo</strong> já identifica o seu console e mostra o caminho
             certinho para você — seja pelo <strong>computador</strong> ou pelo{' '}
             <strong>celular Android</strong> — já com todos os downloads na hora certa.
@@ -453,7 +453,6 @@ function Xbox360DeliveryStep({ catalogs, hasVisitedGuide, onMarkGuideVisited }) 
                           <Gamepad2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
                           <span>{cat.title}</span>
                         </span>
-                        <span className="text-[11px] text-slate-400 shrink-0">{cat.approxCount}</span>
                       </Link>
                     ))}
                   </div>
@@ -576,7 +575,7 @@ function XboxOneSeriesDeliveryStep() {
           <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto leading-relaxed">
             Os jogos rodam pelo <strong>Modo Desenvolvedor</strong> (gratuito e oficial da
             Microsoft). Você instala <strong>uma única vez</strong> usando o celular ou PC no mesmo
-            Wi-Fi — depois baixa os <strong>+3.000 jogos direto na TV</strong> pelo controle!
+            Wi-Fi — depois baixa os <strong>jogos direto no Xbox One/Series</strong> pelo controle!
           </p>
         </div>
 
@@ -1042,10 +1041,10 @@ export function Xbox360Access({ forceMobile } = {}) {
                         <span>Acesso Liberado</span>
                       </span>
                       <h1 className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
-                        Seus +3.000 Jogos de Xbox 360
+                        Sistema Xbox 360
                       </h1>
                       <p className="text-xs sm:text-sm text-slate-300">
-                        Acesso vitalício ativo · Inclui bônus Xbox Clássico
+                        Acesso vitalício ativo
                       </p>
                     </div>
                   </div>

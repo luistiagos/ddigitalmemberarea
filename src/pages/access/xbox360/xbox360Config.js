@@ -76,7 +76,7 @@ export const XBOX360_DEVICES = Object.freeze([
   {
     id: 'xboxone_series',
     title: 'Xbox One ou Series',
-    subtitle: 'Baixar direto na TV',
+    subtitle: 'Baixar direto no Xbox One/Series',
   },
 ]);
 
