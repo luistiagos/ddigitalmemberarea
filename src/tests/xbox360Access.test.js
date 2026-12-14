@@ -129,6 +129,7 @@ test('test_autoriza_conta_com_direito_xbox360_ou_rgh', async (t) => {
   });
   assert.ok(screen.getByText(/Sistema Xbox 360/i));
   assert.ok(screen.getByText(/Onde você vai jogar\?/i));
+  assert.equal(screen.queryByRole('link', { name: /Ativar App/i }), null);
   assert.ok(screen.getByTestId('device-card-pc'));
   assert.ok(screen.getByTestId('device-card-xbox360'));
   assert.ok(screen.getByTestId('device-card-xboxone_series'));

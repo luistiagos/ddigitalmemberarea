@@ -931,7 +931,7 @@ export function Xbox360Access({ forceMobile } = {}) {
   const backLabel = activeView === 'direct' ? 'Voltar para início guiado' : 'Trocar aparelho';
 
   return (
-    <AppLayout>
+    <AppLayout hideQuickNav>
       <div className="max-w-2xl mx-auto pb-8">
         <div className="mb-5">
           {authStatus === 'authorized' && activeView !== 'choose' ? (

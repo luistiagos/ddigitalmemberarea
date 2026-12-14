@@ -37,11 +37,11 @@ function SupportFooter({ t }) {
  * Layout da área autenticada.
  * Inclui a Navbar fixa, o conteúdo principal centralizado e o rodapé de suporte.
  */
-export function AppLayout({ children }) {
+export function AppLayout({ children, hideQuickNav = false }) {
   const { t } = useLang();
   return (
     <div className="min-h-screen bg-[#0f172a] bg-[radial-gradient(ellipse_at_top,_rgba(56,189,248,0.12),_transparent_55%)] text-slate-100 flex flex-col">
-      <Navbar />
+      <Navbar hideQuickNav={hideQuickNav} />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         {children}
       </main>

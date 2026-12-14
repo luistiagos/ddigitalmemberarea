@@ -41,7 +41,7 @@ function LogoIcon() {
   );
 }
 
-export function Navbar() {
+export function Navbar({ hideQuickNav = false } = {}) {
   const { user, logout } = useAuth();
   const { t } = useLang();
   const [storeName, setStoreName] = useState(() => {
@@ -120,15 +120,17 @@ export function Navbar() {
         <div className="flex items-center gap-2 sm:gap-3">
           {user && (
             <>
-              <nav aria-label="Navegação rápida" className="flex items-center gap-1.5 mr-1">
-                <Link
-                  to="/ativar"
-                  className="navbar-quick-link inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-gray-800/85 px-2.5 py-1.5 text-xs font-medium text-gray-100 hover:border-cyan-500/50 hover:text-white transition-colors"
-                >
-                  <Tv className="h-3.5 w-3.5 text-cyan-400" />
-                  <span className="hidden md:inline">{t.navActivateApp}</span>
-                </Link>
-              </nav>
+              {!hideQuickNav && (
+                <nav aria-label="Navegação rápida" className="flex items-center gap-1.5 mr-1">
+                  <Link
+                    to="/ativar"
+                    className="navbar-quick-link inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-gray-800/85 px-2.5 py-1.5 text-xs font-medium text-gray-100 hover:border-cyan-500/50 hover:text-white transition-colors"
+                  >
+                    <Tv className="h-3.5 w-3.5 text-cyan-400" />
+                    <span className="hidden md:inline">{t.navActivateApp}</span>
+                  </Link>
+                </nav>
+              )}
               <UserAvatar email={user.email} />
               <span className="hidden lg:block text-sm text-gray-300 max-w-45 truncate">
                 {user.email}
