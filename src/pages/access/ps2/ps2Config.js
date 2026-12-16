@@ -19,6 +19,10 @@ export const PS2_URLS = Object.freeze({
   // PC / Notebook Windows (Retro Game System - edicao com conta)
   pcInstaller: 'https://versions.digitalstoregames.com/rgs/conta/Instalar-RetroGameSystem.exe',
   pcZip: 'https://versions.digitalstoregames.com/rgs/conta/RetroGameSystem.zip',
+  pcVideoMainMp4: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-instalar-jogar.mp4',
+  pcVideoMainPoster: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-instalar-jogar.jpg',
+  pcVideoTipsMp4: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-dicas-controles-espaco.mp4',
+  pcVideoTipsPoster: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-dicas-controles-espaco.jpg',
 
   // Celular / Tablet Android (RetroSystem PS2 - exclusivo PS2, sem login)
   androidApk: 'https://versions.digitalstoregames.com/rgs/ps2fork/retrosystem-ps2.apk',
@@ -41,6 +45,35 @@ export const PS2_URLS = Object.freeze({
   // Acesso legado (apenas para clientes antigos acostumados com a pasta do Google Drive)
   legacyDrive: 'https://drive.google.com/drive/folders/1NnhSuIcAPbmNZ9fJzGKwrirli55KEMNG',
 });
+
+export const PS2_PC_VIDEOS = Object.freeze([
+  {
+    id: 'pc-main',
+    isPrimary: true,
+    pill: 'Vídeo 1 · Comece por aqui',
+    title: 'Como instalar, baixar, abrir o jogo e jogar PS2 no PC',
+    description:
+      'Passo a passo completo: aviso do navegador/Windows, instalação em 1 clique, login, busca, fila de downloads, jogo abrindo na hora e dicas do PS2.',
+    duration: '6:34 min',
+    src: PS2_URLS.pcVideoMainMp4,
+    poster: PS2_URLS.pcVideoMainPoster,
+    alt: 'Capa do Vídeo 1: como instalar, baixar e jogar PlayStation 2 no PC passo a passo',
+    ariaLabel: 'Reproduzir Vídeo 1: Como instalar, baixar, abrir o jogo e jogar PlayStation 2 no PC',
+  },
+  {
+    id: 'pc-tips',
+    isPrimary: false,
+    pill: 'Vídeo 2 · Dicas e ajustes',
+    title: 'Controles, teclado, 2 jogadores, liberar espaço e manual',
+    description:
+      'Como mapear controle (Hotkey = Select) ou teclado no PS2, configurar 2 controles, liberar espaço sem apagar seus saves, atualizar e abrir o manual.',
+    duration: '2:34 min',
+    src: PS2_URLS.pcVideoTipsMp4,
+    poster: PS2_URLS.pcVideoTipsPoster,
+    alt: 'Capa do Vídeo 2: dicas de controle, teclado, 2 jogadores, espaço, saves e manual',
+    ariaLabel: 'Reproduzir Vídeo 2: Controles, teclado, 2 jogadores, liberar espaço e manual',
+  },
+]);
 
 export const PS2_REQUIRED_PLATFORMS = Object.freeze([
   { id: 'ps2', mnemonic: 'ps2' },

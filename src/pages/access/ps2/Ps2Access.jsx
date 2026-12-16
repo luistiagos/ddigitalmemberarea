@@ -31,6 +31,7 @@ import {
 import { persistGuideVisited, readGuideVisited } from '../utils/deliveryAccess';
 import {
   PS2_DEVICES,
+  PS2_PC_VIDEOS,
   PS2_SECONDARY_DEVICES,
   PS2_URLS,
   classifyPs2Access,
@@ -116,6 +117,7 @@ function Ps2PcDeliveryStep({ userEmail, isMobile, catalogs }) {
       installerUrl={PS2_URLS.pcInstaller}
       pagePublicUrl={PAGE_PUBLIC_URL}
       whatsappSupport={PS2_URLS.whatsappSupport}
+      videos={PS2_PC_VIDEOS}
       stepThreeText="Escolha o jogo de PS2 que quiser na lista e clique para jogar! Ele baixa na hora e já vem com BIOS pronta."
       extraContent={extraContent}
     />

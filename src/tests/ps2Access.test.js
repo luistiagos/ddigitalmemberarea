@@ -10,6 +10,7 @@ import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { ProductCard, resolveInternalAccessRoute } from '../components/ProductCard.jsx';
 import { Ps2Access } from '../pages/access/ps2/Ps2Access.jsx';
 import {
+  PS2_PC_VIDEOS,
   PS2_URLS,
   classifyPs2Access,
   getEntitledPs2Catalogs,
@@ -221,6 +222,22 @@ test('test_modo_guiado_isola_conteudo_por_aparelho', async (t) => {
   assert.equal(screen.queryByTestId('ps2-pc-alt-content'), null);
   fireEvent.click(screen.getByTestId('toggle-ps2-pc-alt'));
   assert.equal(screen.getByTestId('cta-pc-zip-download').getAttribute('href'), PS2_URLS.pcZip);
+
+  // Videos embutidos no painel PC sob demanda (capa estatica primeiro, player ao clicar)
+  assert.ok(screen.getByTestId('pc-tutorial-videos'));
+  const posterMain = screen.getByTestId('video-poster-pc-main');
+  const posterTips = screen.getByTestId('video-poster-pc-tips');
+  assert.equal(screen.queryByTestId('video-player-pc-main'), null);
+  assert.equal(screen.queryByTestId('video-player-pc-tips'), null);
+  fireEvent.click(posterMain);
+  const playerMain = screen.getByTestId('video-player-pc-main');
+  assert.equal(playerMain.getAttribute('src'), PS2_PC_VIDEOS[0].src);
+  assert.equal(playerMain.getAttribute('poster'), PS2_PC_VIDEOS[0].poster);
+  fireEvent.click(posterTips);
+  const playerTips = screen.getByTestId('video-player-pc-tips');
+  assert.equal(playerTips.getAttribute('src'), PS2_PC_VIDEOS[1].src);
+  assert.equal(playerTips.getAttribute('poster'), PS2_PC_VIDEOS[1].poster);
+  assert.equal(screen.queryByTestId('video-player-pc-main'), null);
 
   // 2) Android
   fireEvent.click(screen.getByTestId('btn-back-step'));
