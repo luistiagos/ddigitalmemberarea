@@ -14,6 +14,10 @@ export const XBOX360_URLS = Object.freeze({
 
   // PC / Notebook Windows (Edicao com conta - padrao oficial)
   pcInstaller: 'https://versions.digitalstoregames.com/rgs/conta/Instalar-RetroGameSystem.exe',
+  pcVideoMainMp4: 'https://emulators.digitalstoregames.com/guias/xbox360/videos/tutorial-xbox360-pc-instalar-jogar.mp4',
+  pcVideoMainPoster: 'https://emulators.digitalstoregames.com/guias/xbox360/videos/tutorial-xbox360-pc-instalar-jogar.jpg',
+  pcVideoTipsMp4: 'https://emulators.digitalstoregames.com/guias/xbox360/videos/tutorial-xbox360-pc-dicas-controles-espaco.mp4',
+  pcVideoTipsPoster: 'https://emulators.digitalstoregames.com/guias/xbox360/videos/tutorial-xbox360-pc-dicas-controles-espaco.jpg',
 
   // Console Xbox 360 fisico
   xbox360Guide: 'https://emulators.digitalstoregames.com/guias/xbox360/',
@@ -59,6 +63,35 @@ export const XBOX360_CATALOG_LINKS = Object.freeze([
     title: 'Bônus: Xbox Clássico',
     badge: 'Grátis',
     approxCount: '+2.700 jogos',
+  },
+]);
+
+export const XBOX360_PC_VIDEOS = Object.freeze([
+  {
+    id: 'pc-main',
+    pill: 'Vídeo 1 · Comece por aqui',
+    isPrimary: true,
+    title: 'Como instalar, baixar jogos e jogar no PC',
+    description:
+      'Mostra passo a passo: baixar e passar pelos avisos do Windows, login na conta, escolher sistema, buscar jogos, versões, fila de downloads, capas, Jogos Instalados e Modo Janela.',
+    duration: '6:08 min',
+    src: XBOX360_URLS.pcVideoMainMp4,
+    poster: XBOX360_URLS.pcVideoMainPoster,
+    alt: 'Miniatura do Vídeo 1: Retro Game System no PC — Como instalar, baixar jogos e jogar',
+    ariaLabel: 'Reproduzir Vídeo 1: Como instalar, baixar jogos e jogar Xbox 360 no PC (6:08 min)',
+  },
+  {
+    id: 'pc-tips',
+    pill: 'Vídeo 2 · Dicas e ajustes',
+    isPrimary: false,
+    title: 'Controles, teclado, liberar espaço e saves',
+    description:
+      'Ensina a mapear controle (regra da Hotkey) ou teclado, configurar 2 jogadores, liberar espaço sem perder seus saves, atualizar com segurança e abrir o manual em português.',
+    duration: '2:28 min',
+    src: XBOX360_URLS.pcVideoTipsMp4,
+    poster: XBOX360_URLS.pcVideoTipsPoster,
+    alt: 'Miniatura do Vídeo 2: Dicas do Retro Game System no PC — Controles, teclado, liberar espaço e saves',
+    ariaLabel: 'Reproduzir Vídeo 2: Controles, teclado, liberar espaço e saves no PC (2:28 min)',
   },
 ]);
 

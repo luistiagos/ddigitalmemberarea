@@ -31,6 +31,7 @@ import { logApiError } from '@/utils/logError';
 import { getUserEntitledSystems } from '@/services/accessService';
 import {
   XBOX360_DEVICES,
+  XBOX360_PC_VIDEOS,
   XBOX360_URLS,
   classifyXbox360Access,
   getEntitledXbox360Catalogs,
@@ -117,9 +118,82 @@ function CopyPageLinkForPcBox({ title, description }) {
 }
 
 /* ── Entrega 1: PC ou Notebook (Windows) ── */
+function PcVideoCard({ video, isPlaying, onPlay }) {
+  return (
+    <article
+      data-testid={`video-card-${video.id}`}
+      className={`rounded-2xl border p-4 sm:p-5 space-y-3.5 ${
+        video.isPrimary
+          ? 'border-emerald-400/35 bg-gradient-to-b from-emerald-500/10 to-slate-950/55'
+          : 'border-slate-700/80 bg-slate-950/55'
+      }`}
+    >
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span
+            className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
+              video.isPrimary
+                ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-300'
+                : 'border-sky-400/35 bg-sky-500/15 text-sky-300'
+            }`}
+          >
+            {video.pill}
+          </span>
+          <span className="rounded-full bg-blue-500/20 px-2.5 py-0.5 text-xs font-bold text-blue-300">
+            {video.duration}
+          </span>
+        </div>
+        <h3 className="text-base sm:text-lg font-extrabold text-white leading-snug">
+          {video.title}
+        </h3>
+        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">{video.description}</p>
+      </div>
+
+      <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-700/90 bg-black">
+        {isPlaying ? (
+          <video
+            data-testid={`video-player-${video.id}`}
+            src={video.src}
+            poster={video.poster}
+            controls
+            autoPlay
+            playsInline
+            preload="metadata"
+            className="h-full w-full block bg-black"
+          />
+        ) : (
+          <button
+            type="button"
+            data-testid={`video-poster-${video.id}`}
+            onClick={() => onPlay(video.id)}
+            aria-label={video.ariaLabel}
+            className="group relative block h-full w-full cursor-pointer border-0 bg-black p-0 text-left"
+          >
+            <img
+              src={video.poster}
+              alt={video.alt}
+              loading={video.isPrimary ? 'eager' : 'lazy'}
+              className="h-full w-full object-cover opacity-85 transition-opacity group-hover:opacity-100"
+            />
+            <span className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-gradient-to-b from-black/15 to-black/60">
+              <span className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-[#16a34a] text-white shadow-xl transition-transform group-hover:scale-105 group-hover:bg-[#15803d]">
+                <PlayCircle className="h-8 w-8" />
+              </span>
+              <span className="rounded-full border border-white/20 bg-slate-950/90 px-3.5 py-1 text-xs font-bold text-white">
+                Tocar vídeo ({video.duration})
+              </span>
+            </span>
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
 function PcDeliveryStep({ userEmail, isMobile }) {
   const [copied, setCopied] = useState(false);
   const [showWindowsTip, setShowWindowsTip] = useState(false);
+  const [playingVideoId, setPlayingVideoId] = useState(null);
 
   const handleCopyEmail = () => {
     if (!userEmail) return;
@@ -255,6 +329,26 @@ function PcDeliveryStep({ userEmail, isMobile }) {
               <strong>Executar assim mesmo</strong>.
             </p>
           )}
+        </div>
+        <div className="pt-4 border-t border-white/10 space-y-4" data-testid="pc-tutorial-videos">
+          <div className="text-center space-y-1">
+            <h3 className="text-lg sm:text-xl font-extrabold text-white">
+              Vídeos passo a passo no PC
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300">
+              Veja na prática como instalar, buscar jogos, baixar capas e configurar controle ou teclado.
+            </p>
+          </div>
+          <div className="space-y-4">
+            {XBOX360_PC_VIDEOS.map((video) => (
+              <PcVideoCard
+                key={video.id}
+                video={video}
+                isPlaying={playingVideoId === video.id}
+                onPlay={setPlayingVideoId}
+              />
+            ))}
+          </div>
         </div>
       </div>
 

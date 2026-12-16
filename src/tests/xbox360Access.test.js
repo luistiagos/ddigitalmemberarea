@@ -10,6 +10,7 @@ import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { ProductCard, resolveInternalAccessRoute } from '../components/ProductCard.jsx';
 import { Xbox360Access } from '../pages/access/xbox360/Xbox360Access.jsx';
 import {
+  XBOX360_PC_VIDEOS,
   XBOX360_URLS,
   classifyXbox360Access,
   getEntitledXbox360Catalogs,
@@ -220,6 +221,21 @@ test('test_modo_guiado_isola_conteudo_por_aparelho', async (t) => {
   assert.equal(screen.queryByTestId('panel-xboxone-series'), null);
   assert.equal(screen.getByTestId('cta-pc-download').getAttribute('href'), XBOX360_URLS.pcInstaller);
   assert.ok(screen.getByTestId('pc-logged-email-hint').textContent.includes('leigo@test.com'));
+  assert.ok(screen.getByTestId('pc-tutorial-videos'));
+  assert.ok(screen.getByTestId('video-poster-pc-main'));
+  assert.ok(screen.getByTestId('video-poster-pc-tips'));
+
+  // Clicar nos cards de video monta o player MP4 sob demanda (um por vez)
+  fireEvent.click(screen.getByTestId('video-poster-pc-main'));
+  const mainPlayer = screen.getByTestId('video-player-pc-main');
+  assert.equal(mainPlayer.getAttribute('src'), XBOX360_PC_VIDEOS[0].src);
+  assert.equal(mainPlayer.getAttribute('poster'), XBOX360_PC_VIDEOS[0].poster);
+
+  fireEvent.click(screen.getByTestId('video-poster-pc-tips'));
+  const tipsPlayer = screen.getByTestId('video-player-pc-tips');
+  assert.equal(tipsPlayer.getAttribute('src'), XBOX360_PC_VIDEOS[1].src);
+  assert.equal(tipsPlayer.getAttribute('poster'), XBOX360_PC_VIDEOS[1].poster);
+  assert.equal(screen.queryByTestId('video-player-pc-main'), null);
 
   // 2) Xbox 360: mostra botao principal do Guia e recolhe "Ja conheco"
   fireEvent.click(screen.getByTestId('btn-back-step'));
