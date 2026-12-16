@@ -15,6 +15,7 @@ import { PtBrAccess as PtBrAccessTrofeu } from './pages/access/trofeu/ptbr';
 import { PtBrAccess as PtBrAccessHLP } from './pages/access/HLP World Cup 2026 Group, Matches & Scores Printable/ptbr';
 import { PtBrAccess as PtBrAccessMug } from './pages/access/mugcuparts/ptbr';
 import { Xbox360Access } from './pages/access/xbox360/Xbox360Access';
+import { Ps2Access } from './pages/access/ps2/Ps2Access';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 function App() {
@@ -77,6 +78,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Xbox360Access />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/access/ps2"
+          element={
+            <ProtectedRoute>
+              <Ps2Access />
             </ProtectedRoute>
           }
         />

@@ -2,7 +2,11 @@
  * Fonte unica de URLs oficiais, catalogos, metadados de aparelhos e regra de acesso
  * para a pagina de entrega da Plataforma Xbox 360 (/access/xbox360).
  */
-import { isPlatformEntitled } from '@/services/accessService';
+import {
+  classifySystemAccess,
+  getEntitledCatalogs,
+  isMobileUserAgent,
+} from '../utils/deliveryAccess';
 
 export const XBOX360_URLS = Object.freeze({
   // Arte do produto (servida de public/images/boxes/xbox360.webp)
@@ -113,45 +117,17 @@ export const XBOX360_DEVICES = Object.freeze([
   },
 ]);
 
-/**
- * Detecta se o acesso atual vem de celular/tablet para evitar que o cliente leigo
- * tente baixar executaveis de Windows (.exe) no telefone.
- * @param {string} [ua]
- * @returns {boolean}
- */
-export function isMobileUserAgent(ua) {
-  const source =
-    typeof ua === 'string'
-      ? ua
-      : typeof navigator !== 'undefined' && typeof navigator.userAgent === 'string'
-        ? navigator.userAgent
-        : '';
-  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(source);
-}
+export { isMobileUserAgent };
 
 /**
  * Classifica se o usuario tem direito a pagina de entrega do Xbox 360.
- * Reusa `isPlatformEntitled` (fonte unica) e separa erro de servidor/rede de acesso negado.
+ * Reusa `classifySystemAccess` (fonte unica) e separa erro de servidor/rede de acesso negado.
  *
  * @param {{ data?: { success?: boolean, systems?: string[] } | null, error?: any }} params
  * @returns {'authorized' | 'denied' | 'error' | 'login'}
  */
-export function classifyXbox360Access({ data = null, error = null } = {}) {
-  if (error) {
-    if (error?.response?.status === 401) {
-      return 'login';
-    }
-    return 'error';
-  }
-  if (!data || data.success !== true) {
-    return 'error';
-  }
-
-  const systems = Array.isArray(data.systems) ? data.systems : [];
-  const entitled = XBOX360_REQUIRED_PLATFORMS.some((platform) =>
-    isPlatformEntitled(platform, systems),
-  );
-  return entitled ? 'authorized' : 'denied';
+export function classifyXbox360Access(params = {}) {
+  return classifySystemAccess(XBOX360_REQUIRED_PLATFORMS, params);
 }
 
 /**
@@ -159,8 +135,5 @@ export function classifyXbox360Access({ data = null, error = null } = {}) {
  * @param {string[]} userSystems
  */
 export function getEntitledXbox360Catalogs(userSystems) {
-  if (!Array.isArray(userSystems)) return [];
-  return XBOX360_CATALOG_LINKS.filter((item) =>
-    isPlatformEntitled({ id: item.id, mnemonic: item.mnemonic }, userSystems),
-  );
+  return getEntitledCatalogs(XBOX360_CATALOG_LINKS, userSystems);
 }
