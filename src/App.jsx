@@ -16,6 +16,7 @@ import { PtBrAccess as PtBrAccessHLP } from './pages/access/HLP World Cup 2026 G
 import { PtBrAccess as PtBrAccessMug } from './pages/access/mugcuparts/ptbr';
 import { Xbox360Access } from './pages/access/xbox360/Xbox360Access';
 import { Ps2Access } from './pages/access/ps2/Ps2Access';
+import { MultigamesAccess } from './pages/access/multigames/MultigamesAccess';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 function App() {
@@ -86,6 +87,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Ps2Access />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/access/multigames"
+          element={
+            <ProtectedRoute>
+              <MultigamesAccess />
             </ProtectedRoute>
           }
         />

@@ -26,9 +26,14 @@ export function isMobileUserAgent(ua) {
  *
  * @param {Array<{ id: string, mnemonic: string }>} requiredPlatforms
  * @param {{ data?: { success?: boolean, systems?: string[] } | null, error?: any }} params
+ * @param {{ requireAll?: boolean }} [options]
  * @returns {'authorized' | 'denied' | 'error' | 'login'}
  */
-export function classifySystemAccess(requiredPlatforms, { data = null, error = null } = {}) {
+export function classifySystemAccess(
+  requiredPlatforms,
+  { data = null, error = null } = {},
+  { requireAll = false } = {},
+) {
   if (error) {
     if (error?.response?.status === 401) {
       return 'login';
@@ -40,7 +45,9 @@ export function classifySystemAccess(requiredPlatforms, { data = null, error = n
   }
 
   const systems = Array.isArray(data.systems) ? data.systems : [];
-  const entitled = requiredPlatforms.some((platform) => isPlatformEntitled(platform, systems));
+  const entitled = requireAll
+    ? requiredPlatforms.every((platform) => isPlatformEntitled(platform, systems))
+    : requiredPlatforms.some((platform) => isPlatformEntitled(platform, systems));
   return entitled ? 'authorized' : 'denied';
 }
 

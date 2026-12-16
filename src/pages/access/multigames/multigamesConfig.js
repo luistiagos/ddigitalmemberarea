@@ -1,0 +1,141 @@
+/**
+ * Fonte unica de URLs oficiais, metadados de aparelhos e regra de acesso
+ * para a pagina de entrega da Plataforma Multigames (/access/multigames).
+ */
+import { isPlatformEntitled } from '@/services/accessService';
+import { classifySystemAccess, isMobileUserAgent } from '../utils/deliveryAccess';
+
+export const MULTIGAMES_URLS = Object.freeze({
+  // Arte do produto (servida de public/images/boxes/plataformamultigames.webp)
+  productBoxImage: '/images/boxes/plataformamultigames.webp',
+  productBoxFallback: 'https://emulators.digitalstoregames.com/images/plataformamultigames.jpeg',
+
+  // Suporte oficial
+  whatsappSupport: 'https://wa.me/5541996260115',
+
+  // PC / Notebook Windows (Retro Game System - edicao com conta)
+  pcInstaller: 'https://versions.digitalstoregames.com/rgs/conta/Instalar-RetroGameSystem.exe',
+  pcZip: 'https://versions.digitalstoregames.com/rgs/conta/RetroGameSystem.zip',
+
+  // Celular / Tablet Android e Smart TV / TV Box
+  androidRetroArm64Apk:
+    'https://versions.digitalstoregames.com/RetroGameSystem/retro-game-system-arm64.apk',
+  androidRetroArmv7Apk:
+    'https://versions.digitalstoregames.com/RetroGameSystem/retro-game-system-armv7.apk',
+  androidPs2Apk: 'https://versions.digitalstoregames.com/rgs/ps2fork/retrosystem-ps2.apk',
+  tvDownloaderCode: '2835763',
+
+  // Xbox One / Series S|X
+  xboxPlayWeb: 'https://play.digitalstoregames.com/',
+  xboxBrowserGuide: 'https://emulators.digitalstoregames.com/guias/xbox/#jogo=retroarch',
+  xboxRetroarchGuide: 'https://emulators.digitalstoregames.com/guias/xbox/5-classicos-retroarch.html',
+  xboxRoms10GbZip: 'https://huggingface.co/datasets/luisluis123/lemusets/resolve/main/roms10gb.zip',
+
+  // Xbox One / Series - PS2 (quando conta tem direito ps2)
+  xboxSeriesPs2Guide: 'https://emulators.digitalstoregames.com/guias/xbox/#console=series&jogo=ps2',
+  xboxOnePs2Guide: 'https://emulators.digitalstoregames.com/guias/xbox/#console=one&jogo=ps2',
+  xbsx2Series: 'https://versions.digitalstoregames.com/rgs/xbsx2/xbsx2-series.msixbundle',
+  xbsx2One: 'https://versions.digitalstoregames.com/rgs/xbsx2/xbsx2-one.msixbundle',
+
+  // Xbox One / Series - Xbox 360 (quando conta tem direito xbox360)
+  xboxSeriesXeniaGuide: 'https://emulators.digitalstoregames.com/guias/xbox/#console=series&jogo=xenia',
+  xboxOneXeniaGuide: 'https://emulators.digitalstoregames.com/guias/xbox/#console=one&jogo=xenia',
+  xeniaUwp: 'https://versions.digitalstoregames.com/rgs/xenia-uwp/xenia-uwp.msixbundle',
+
+  // Game Stick (4K, 4K Lite, Lite X e similares)
+  gameStickPackSheet:
+    'https://docs.google.com/spreadsheets/d/1vOnhEuZd3QOgWGop9PfGnjlkKlHYfWoch7YbE_f6AcM/edit?usp=drive_web&ouid=110185509367214780897',
+  gameStickVideoMobile: 'https://www.youtube.com/watch?v=Jqi1VLoCi3s&t=105s',
+  gameStickVideoPc: 'https://www.youtube.com/watch?v=Us7pmMnwMaE&t=90s',
+
+  // Outros aparelhos com guia oficial
+  iosGuide:
+    'https://docs.google.com/document/d/19l7EnRGX1PmjEp2v2i1DXhLd3zyNSp3xPIPerEKLZ_w/edit?usp=sharing',
+  ps3Guide:
+    'https://docs.google.com/document/d/1OSR0Ceq2HW0D_GHmgNpoFBGjfSMFrU5X-HV-dzmxl_o/edit?usp=drive_link',
+  ps3Ps2Video: 'https://youtu.be/iU9jJAeB8ks',
+
+  // Acesso legado (planilha oficial da Plataforma Multigames)
+  legacySheet:
+    'https://docs.google.com/spreadsheets/d/1icpqRGMOSNQa-xg4KoOcSgxOPDonbHsQJ8VbgFbZlRw/edit?gid=1047109',
+});
+
+export const MULTIGAMES_CORE_PLATFORMS = Object.freeze([
+  { id: 'snes', mnemonic: 'snes' },
+  { id: 'megadrive', mnemonic: 'megadrive' },
+  { id: 'psx', mnemonic: 'psx' },
+]);
+
+export const MULTIGAMES_DEVICES = Object.freeze([
+  {
+    id: 'pc',
+    title: 'PC ou Notebook',
+    subtitle: 'Baixar e jogar no computador (+66 mil jogos)',
+  },
+  {
+    id: 'android',
+    title: 'Celular ou Tablet Android',
+    subtitle: 'Aplicativos prontos direto no celular',
+  },
+  {
+    id: 'tvbox_smarttv',
+    title: 'Smart TV ou TV Box',
+    subtitle: 'Instalar na TV Android / Fire TV Stick',
+  },
+  {
+    id: 'xboxone_series',
+    title: 'Xbox One ou Series',
+    subtitle: 'Clássicos direto no navegador e mais',
+  },
+  {
+    id: 'gamestick',
+    title: 'Game Stick (4K / Lite)',
+    subtitle: 'Colocar os jogos no cartão MicroSD',
+  },
+]);
+
+export const MULTIGAMES_SECONDARY_DEVICES = Object.freeze([
+  {
+    id: 'ios',
+    title: 'iPhone / iPad (iOS)',
+  },
+  {
+    id: 'ps3',
+    title: 'PS3 Desbloqueado',
+  },
+]);
+
+export { isMobileUserAgent };
+
+/**
+ * Classifica se o usuario tem direito a pagina de entrega do Sistema Multigames.
+ * Exige `all`/`*`/`multigames` ou os 3 pilares do acervo (`snes`, `megadrive`, `psx`)
+ * para nao liberar para contas que compraram apenas um console avulso.
+ *
+ * @param {{ data?: { success?: boolean, systems?: string[] } | null, error?: any }} params
+ * @returns {'authorized' | 'denied' | 'error' | 'login'}
+ */
+export function classifyMultigamesAccess(params = {}) {
+  const systems = Array.isArray(params?.data?.systems) ? params.data.systems : [];
+  if (
+    params?.data?.success === true &&
+    systems.some((s) => String(s || '').trim().toLowerCase() === 'multigames')
+  ) {
+    return 'authorized';
+  }
+  return classifySystemAccess(MULTIGAMES_CORE_PLATFORMS, params, { requireAll: true });
+}
+
+/**
+ * Flags de sistemas pesados condicionais presentes na conta Multigames.
+ * @param {string[]} userSystems
+ */
+export function getMultigamesFlags(userSystems) {
+  const list = Array.isArray(userSystems) ? userSystems : [];
+  return {
+    hasPs2Access: isPlatformEntitled({ id: 'ps2', mnemonic: 'ps2' }, list),
+    hasXbox360Access:
+      isPlatformEntitled({ id: 'xbox360', mnemonic: 'xbox360' }, list) ||
+      isPlatformEntitled({ id: 'xbox360rgh', mnemonic: 'xbox360rgh' }, list),
+  };
+}
