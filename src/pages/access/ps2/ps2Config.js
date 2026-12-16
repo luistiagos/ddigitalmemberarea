@@ -19,10 +19,10 @@ export const PS2_URLS = Object.freeze({
   // PC / Notebook Windows (Retro Game System - edicao com conta)
   pcInstaller: 'https://versions.digitalstoregames.com/rgs/conta/Instalar-RetroGameSystem.exe',
   pcZip: 'https://versions.digitalstoregames.com/rgs/conta/RetroGameSystem.zip',
-  pcVideoMainMp4: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-instalar-jogar.mp4',
-  pcVideoMainPoster: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-instalar-jogar.jpg',
-  pcVideoTipsMp4: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-dicas-controles-espaco.mp4',
-  pcVideoTipsPoster: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-dicas-controles-espaco.jpg',
+  pcVideoMainMp4: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-instalar-jogar.mp4?v=20261216',
+  pcVideoMainPoster: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-instalar-jogar.jpg?v=20261216',
+  pcVideoTipsMp4: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-dicas-controles-espaco.mp4?v=20261216',
+  pcVideoTipsPoster: 'https://emulators.digitalstoregames.com/guias/ps2/videos/tutorial-ps2-pc-dicas-controles-espaco.jpg?v=20261216',
 
   // Celular / Tablet Android (RetroSystem PS2 - exclusivo PS2, sem login)
   androidApk: 'https://versions.digitalstoregames.com/rgs/ps2fork/retrosystem-ps2.apk',
