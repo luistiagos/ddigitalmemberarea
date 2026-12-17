@@ -26,12 +26,14 @@ import { getUserEntitledSystems } from '@/services/accessService';
 import {
   AccessStatusState,
   PcDeliveryPanel,
+  PcVideoCard,
   SupportStrip,
 } from '../components/DeliveryBlocks';
 import {
   MULTIGAMES_DEVICES,
   MULTIGAMES_PC_VIDEOS,
   MULTIGAMES_SECONDARY_DEVICES,
+  MULTIGAMES_TIZEN_VIDEO,
   MULTIGAMES_URLS,
   classifyMultigamesAccess,
   getMultigamesFlags,
@@ -262,6 +264,80 @@ function MultigamesAndroidDeliveryStep({ hasPs2Access }) {
   );
 }
 
+/* ── Guia compartilhado: Smart TV Samsung (Tizen) pelo navegador ── */
+function SamsungTizenBrowserGuide() {
+  const [playing, setPlaying] = useState(false);
+
+  return (
+    <div
+      id="guia-samsung-tizen"
+      data-testid="tv-samsung-tizen-guide"
+      className="rounded-2xl border border-sky-400/40 bg-slate-950/55 p-4 sm:p-5 space-y-4"
+    >
+      <div className="space-y-1">
+        <span className="inline-block rounded-full border border-sky-400/40 bg-sky-500/15 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-sky-300">
+          Smart TV Samsung · Sistema Tizen
+        </span>
+        <h3 className="text-base sm:text-lg font-extrabold text-white">
+          Jogar Clássicos pelo Navegador da TV Samsung
+        </h3>
+        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          TVs Samsung não usam Android nem Downloader. Basta abrir o aplicativo{' '}
+          <strong>Internet</strong> da própria TV em{' '}
+          <strong className="text-sky-200">play.digitalstoregames.com</strong> e jogar!
+        </p>
+      </div>
+
+      <PcVideoCard
+        video={MULTIGAMES_TIZEN_VIDEO}
+        isPlaying={playing}
+        onPlay={() => setPlaying(true)}
+      />
+
+      <ol className="space-y-2 text-xs sm:text-sm text-slate-200">
+        <li className="rounded-xl bg-slate-900/75 px-3.5 py-2.5">
+          <strong className="text-emerald-300">1.</strong> No controle da TV Samsung, aperte{' '}
+          <strong>Casinha (Home)</strong> e selecione o app <strong>Internet</strong> (ícone roxo e
+          azul — se não aparecer na barra, busque em <strong>APPS</strong> à esquerda).
+        </li>
+        <li className="rounded-xl bg-slate-900/75 px-3.5 py-2.5">
+          <strong className="text-emerald-300">2.</strong> Na barra de endereços lá em cima, digite{' '}
+          <strong>https://play.digitalstoregames.com/</strong> e clique na estrela (
+          <strong>★</strong>) para salvar nos <strong>Favoritos</strong>.
+        </li>
+        <li className="rounded-xl bg-slate-900/75 px-3.5 py-2.5">
+          <strong className="text-emerald-300">3.</strong> Entre com seu e-mail e senha desta página
+          — ou clique em <strong>Entrar com o celular (QR code)</strong> para liberar apontando a
+          câmera do celular.
+        </li>
+        <li className="rounded-xl bg-slate-900/75 px-3.5 py-2.5">
+          <strong className="text-emerald-300">4.</strong> Conecte um controle Bluetooth (
+          <strong>Configurações → Bluetooth</strong>) ou USB na TV. Para pausar, salvar (
+          <strong>Save States</strong>) ou trocar de jogo, aperte <strong>Select + X</strong> (ou{' '}
+          <strong>LT / L2 + Analógico Esq.</strong>).
+        </li>
+      </ol>
+
+      <a
+        href={MULTIGAMES_URLS.tizenPlayWeb}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="cta-tizen-play-web"
+        className="flex flex-col items-center justify-center w-full rounded-2xl bg-gradient-to-r from-[#0284c7] to-[#0ea5e9] hover:from-[#0369a1] hover:to-[#0284c7] text-white py-3.5 px-5 shadow-[0_6px_22px_rgba(14,165,233,0.28)] transition-all no-underline text-center"
+      >
+        <span className="inline-flex items-center gap-2 font-extrabold text-sm sm:text-base">
+          <PlayCircle className="h-4 w-4 shrink-0" />
+          <span>ABRIR PLAY.DIGITALSTOREGAMES.COM</span>
+          <ExternalLink className="h-3.5 w-3.5 opacity-80 shrink-0" />
+        </span>
+        <span className="text-[11px] font-medium text-sky-50/90 mt-0.5">
+          Acesse este endereço pelo navegador Internet da TV Samsung (Tizen)
+        </span>
+      </a>
+    </div>
+  );
+}
+
 /* ── Entrega 3: Smart TV ou TV Box Android ── */
 function TvBoxSmartTvDeliveryStep() {
   return (
@@ -279,8 +355,14 @@ function TvBoxSmartTvDeliveryStep() {
             Instalar na Smart TV ou TV Box
           </h2>
           <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
-            Jeito mais rápido pelo controle remoto: use o aplicativo gratuito{' '}
-            <strong>Downloader</strong> (ícone laranja) da loja da sua TV!
+            TV Android, Google TV ou Fire TV: jeito mais rápido pelo controle remoto com o
+            aplicativo gratuito <strong>Downloader</strong> (ícone laranja)!
+          </p>
+          <p className="text-xs text-sky-300">
+            Sua TV é <strong>Samsung (Tizen)</strong>?{' '}
+            <a href="#guia-samsung-tizen" className="font-bold underline hover:text-sky-200">
+              Veja o guia em vídeo pelo navegador logo abaixo ↓
+            </a>
           </p>
         </div>
 
@@ -345,6 +427,8 @@ function TvBoxSmartTvDeliveryStep() {
           </a>
         </div>
 
+        <SamsungTizenBrowserGuide />
+
         <div
           data-testid="tvbox-hardware-notice"
           className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-100 leading-relaxed flex items-start gap-2.5"
@@ -353,6 +437,44 @@ function TvBoxSmartTvDeliveryStep() {
           <span>
             Smart TV e TV Box comum seguram jogos do <strong>Atari até PS1/N64</strong>. Jogos
             mais pesados (como PS2 e GameCube) rodam no PC ou celular e podem ser espelhados na TV.
+          </span>
+        </div>
+      </div>
+
+      <SupportStrip whatsappSupport={MULTIGAMES_URLS.whatsappSupport} />
+    </section>
+  );
+}
+
+/* ── Entrega 3B: Atalho direto para Smart TV Samsung (Tizen) ── */
+function SamsungTizenDeliveryStep() {
+  return (
+    <section
+      data-testid="panel-tv-samsung-tizen"
+      aria-label="Jogar na Smart TV Samsung (Tizen)"
+      className="space-y-5 animate-fade-in"
+    >
+      <div className="rounded-3xl border border-sky-400/40 bg-gradient-to-b from-[#13263a] via-[#172133] to-[#131c2e] p-6 sm:p-8 shadow-2xl shadow-black/50 space-y-6">
+        <div className="text-center space-y-2">
+          <div className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-500/20 border border-sky-400/40 text-sky-300">
+            <Tv className="h-7 w-7" />
+          </div>
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Smart TV Samsung (Tizen)
+          </h2>
+          <p className="text-sm sm:text-base text-slate-300 max-w-md mx-auto">
+            Guia em vídeo passo a passo para jogar os clássicos direto pelo navegador da TV, sem
+            precisar de TV Box ou Android.
+          </p>
+        </div>
+
+        <SamsungTizenBrowserGuide />
+
+        <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-100 leading-relaxed flex items-start gap-2.5">
+          <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
+          <span>
+            Pelo navegador da Smart TV rodam os clássicos do <strong>Atari até PS1/N64</strong>.
+            Jogos pesados (PS2, GameCube, Wii) rodam no PC ou celular e podem ser espelhados na TV.
           </span>
         </div>
       </div>
@@ -863,6 +985,15 @@ function DirectDownloadsStep({ hasPs2Access, hasXbox360Access }) {
                   <span>RetroSystem PS2 (.apk)</span>
                 </a>
               )}
+              <a
+                href={MULTIGAMES_URLS.tizenPlayWeb}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-sky-200 text-xs font-semibold px-3 py-1.5 no-underline transition-colors"
+              >
+                <ExternalLink className="h-3 w-3" />
+                <span>Smart TV Samsung (Tizen): play.digitalstoregames.com</span>
+              </a>
             </div>
           </div>
 
@@ -1270,6 +1401,8 @@ export function MultigamesAccess({ forceMobile } = {}) {
             )}
 
             {activeView === 'tvbox_smarttv' && <TvBoxSmartTvDeliveryStep />}
+
+            {activeView === 'tv_samsung_tizen' && <SamsungTizenDeliveryStep />}
 
             {activeView === 'xboxone_series' && (
               <MultigamesXboxOneSeriesDeliveryStep

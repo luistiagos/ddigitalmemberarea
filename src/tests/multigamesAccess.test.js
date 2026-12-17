@@ -11,6 +11,7 @@ import { ProductCard, resolveInternalAccessRoute } from '../components/ProductCa
 import { MultigamesAccess } from '../pages/access/multigames/MultigamesAccess.jsx';
 import {
   MULTIGAMES_PC_VIDEOS,
+  MULTIGAMES_TIZEN_VIDEO,
   MULTIGAMES_URLS,
   classifyMultigamesAccess,
   getMultigamesFlags,
@@ -269,11 +270,28 @@ test('test_modo_guiado_isola_conteudo_por_aparelho', async (t) => {
   assert.ok(screen.getByTestId('panel-android'));
   assert.equal(screen.queryByTestId('panel-pc'), null);
 
-  // 3) TV Box / Smart TV
+  // 3) TV Box / Smart TV (inclui guia Samsung Tizen)
   fireEvent.click(screen.getByTestId('btn-back-step'));
   fireEvent.click(screen.getByTestId('device-card-tvbox_smarttv'));
   assert.ok(screen.getByTestId('panel-tvbox-smarttv'));
+  assert.ok(screen.getByTestId('tv-samsung-tizen-guide'));
   assert.equal(screen.queryByTestId('panel-android'), null);
+
+  // 3b) Atalho dedicado Smart TV Samsung (Tizen)
+  fireEvent.click(screen.getByTestId('btn-back-step'));
+  fireEvent.click(screen.getByTestId('device-card-tv_samsung_tizen'));
+  assert.ok(screen.getByTestId('panel-tv-samsung-tizen'));
+  assert.ok(screen.getByTestId('tv-samsung-tizen-guide'));
+  assert.equal(
+    screen.getByTestId('cta-tizen-play-web').getAttribute('href'),
+    MULTIGAMES_URLS.tizenPlayWeb,
+  );
+  const tizenPoster = screen.getByTestId('video-poster-tv-samsung-tizen');
+  assert.equal(screen.queryByTestId('video-player-tv-samsung-tizen'), null);
+  fireEvent.click(tizenPoster);
+  const tizenPlayer = screen.getByTestId('video-player-tv-samsung-tizen');
+  assert.equal(tizenPlayer.getAttribute('src'), MULTIGAMES_TIZEN_VIDEO.src);
+  assert.equal(tizenPlayer.getAttribute('poster'), MULTIGAMES_TIZEN_VIDEO.poster);
 
   // 4) Xbox One / Series
   fireEvent.click(screen.getByTestId('btn-back-step'));
@@ -402,6 +420,11 @@ test('test_tvbox_destaca_downloader_e_armv7', async (t) => {
   );
   assert.ok(screen.getByTestId('panel-tvbox-smarttv').textContent.includes('não precisa de login'));
   assert.ok(screen.getByTestId('tvbox-hardware-notice').textContent.includes('Atari até PS1/N64'));
+  assert.ok(screen.getByTestId('tv-samsung-tizen-guide'));
+  assert.equal(
+    screen.getByTestId('cta-tizen-play-web').getAttribute('href'),
+    MULTIGAMES_URLS.tizenPlayWeb,
+  );
 });
 
 // EARS-9

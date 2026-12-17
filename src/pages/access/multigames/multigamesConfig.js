@@ -32,6 +32,11 @@ export const MULTIGAMES_URLS = Object.freeze({
     'https://versions.digitalstoregames.com/RetroGameSystem/retro-game-system-armv7.apk',
   androidPs2Apk: 'https://versions.digitalstoregames.com/rgs/ps2fork/retrosystem-ps2.apk',
   tvDownloaderCode: '2835763',
+  tizenPlayWeb: 'https://play.digitalstoregames.com/',
+  tizenBrowserVideoMp4:
+    'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-smart-tv-samsung-tizen-navegador.mp4?v=20261216',
+  tizenBrowserVideoPoster:
+    'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-smart-tv-samsung-tizen-navegador.jpg?v=20261216',
 
   // Xbox One / Series S|X
   xboxPlayWeb: 'https://play.digitalstoregames.com/',
@@ -97,6 +102,20 @@ export const MULTIGAMES_PC_VIDEOS = Object.freeze([
   },
 ]);
 
+export const MULTIGAMES_TIZEN_VIDEO = Object.freeze({
+  id: 'tv-samsung-tizen',
+  isPrimary: true,
+  pill: 'Guia em Vídeo · Smart TV Samsung (Tizen)',
+  title: 'Jogue Clássicos pelo Navegador da TV',
+  description:
+    'Para TVs Samsung sem Android: abra o app Internet, acesse play.digitalstoregames.com, entre por e-mail ou QR Code e conecte seu controle.',
+  duration: '3:11 min',
+  src: MULTIGAMES_URLS.tizenBrowserVideoMp4,
+  poster: MULTIGAMES_URLS.tizenBrowserVideoPoster,
+  alt: 'Capa do vídeo: Smart TV Samsung (Tizen) — Jogue Clássicos pelo Navegador em play.digitalstoregames.com',
+  ariaLabel: 'Assistir vídeo: Smart TV Samsung Tizen pelo Navegador (3:11 min)',
+});
+
 export const MULTIGAMES_CORE_PLATFORMS = Object.freeze([
   { id: 'snes', mnemonic: 'snes' },
   { id: 'megadrive', mnemonic: 'megadrive' },
@@ -117,7 +136,7 @@ export const MULTIGAMES_DEVICES = Object.freeze([
   {
     id: 'tvbox_smarttv',
     title: 'Smart TV ou TV Box',
-    subtitle: 'Instalar na TV Android / Fire TV Stick',
+    subtitle: 'TV Android / Fire TV (app) e Samsung Tizen (navegador)',
   },
   {
     id: 'xboxone_series',
@@ -132,6 +151,10 @@ export const MULTIGAMES_DEVICES = Object.freeze([
 ]);
 
 export const MULTIGAMES_SECONDARY_DEVICES = Object.freeze([
+  {
+    id: 'tv_samsung_tizen',
+    title: 'Smart TV Samsung (Tizen)',
+  },
   {
     id: 'ios',
     title: 'iPhone / iPad (iOS)',
