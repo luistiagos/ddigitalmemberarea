@@ -5,6 +5,8 @@
 import { isPlatformEntitled } from '@/services/accessService';
 import { classifySystemAccess, isMobileUserAgent } from '../utils/deliveryAccess';
 
+const PLAY_WEB_URL = 'https://play.digitalstoregames.com/';
+
 export const MULTIGAMES_URLS = Object.freeze({
   // Arte do produto (servida de public/images/boxes/plataformamultigames.webp)
   productBoxImage: '/images/boxes/plataformamultigames.webp',
@@ -12,6 +14,9 @@ export const MULTIGAMES_URLS = Object.freeze({
 
   // Suporte oficial
   whatsappSupport: 'https://wa.me/5541996260115',
+
+  // Acesso direto pelo site (jogar no navegador)
+  playWeb: PLAY_WEB_URL,
 
   // PC / Notebook Windows (Retro Game System - edicao com conta)
   pcInstaller: 'https://versions.digitalstoregames.com/rgs/conta/Instalar-RetroGameSystem.exe',
@@ -32,14 +37,14 @@ export const MULTIGAMES_URLS = Object.freeze({
     'https://versions.digitalstoregames.com/RetroGameSystem/retro-game-system-armv7.apk',
   androidPs2Apk: 'https://versions.digitalstoregames.com/rgs/ps2fork/retrosystem-ps2.apk',
   tvDownloaderCode: '2835763',
-  tizenPlayWeb: 'https://play.digitalstoregames.com/',
+  tizenPlayWeb: PLAY_WEB_URL,
   tizenBrowserVideoMp4:
     'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-smart-tv-samsung-tizen-navegador.mp4?v=20261216',
   tizenBrowserVideoPoster:
     'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-smart-tv-samsung-tizen-navegador.jpg?v=20261216',
 
   // Xbox One / Series S|X
-  xboxPlayWeb: 'https://play.digitalstoregames.com/',
+  xboxPlayWeb: PLAY_WEB_URL,
   xboxBrowserGuide: 'https://emulators.digitalstoregames.com/guias/xbox/#jogo=retroarch',
   xboxRetroarchGuide: 'https://emulators.digitalstoregames.com/guias/xbox/5-classicos-retroarch.html',
   xboxRoms10GbZip: 'https://huggingface.co/datasets/luisluis123/lemusets/resolve/main/roms10gb.zip',
@@ -126,7 +131,7 @@ export const MULTIGAMES_DEVICES = Object.freeze([
   {
     id: 'pc',
     title: 'PC ou Notebook',
-    subtitle: 'Baixar e jogar no computador (+66 mil jogos)',
+    subtitle: 'Baixar e jogar no computador',
   },
   {
     id: 'android',

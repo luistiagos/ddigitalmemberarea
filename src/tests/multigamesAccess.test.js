@@ -142,6 +142,13 @@ test('test_autoriza_conta_com_direito_multigames', async (t) => {
   assert.ok(screen.getByTestId('device-card-gamestick'));
   assert.ok(screen.getByTestId('device-card-ios'));
   assert.ok(screen.getByTestId('device-card-ps3'));
+
+  const playWebLink = screen.getByTestId('quick-play-web-link');
+  assert.equal(playWebLink.getAttribute('href'), MULTIGAMES_URLS.playWeb);
+  assert.equal(playWebLink.getAttribute('target'), '_blank');
+  const romsHubLink = screen.getByTestId('quick-catalog-link');
+  assert.equal(romsHubLink.getAttribute('href'), '/acesso');
+
   assert.equal(screen.queryByTestId('panel-pc'), null);
   assert.equal(screen.queryByTestId('panel-android'), null);
   assert.equal(screen.queryByTestId('panel-tvbox-smarttv'), null);
@@ -181,6 +188,8 @@ test('test_bloqueia_conta_sem_direito_multigames', async (t) => {
   const allLinks = screen.getAllByRole('link').map((a) => a.getAttribute('href'));
   assert.ok(!allLinks.includes(MULTIGAMES_URLS.pcInstaller));
   assert.ok(!allLinks.includes(MULTIGAMES_URLS.androidRetroArm64Apk));
+  assert.ok(!allLinks.includes(MULTIGAMES_URLS.playWeb));
+  assert.ok(!allLinks.includes('/acesso'));
   assert.ok(!allLinks.includes(MULTIGAMES_URLS.legacySheet));
   assert.ok(allLinks.includes('/area-cliente'));
 });
@@ -530,6 +539,7 @@ test('test_modo_downloads_diretos_expoe_todos_links_oficiais', async (t) => {
   const directView = screen.getByTestId('direct-downloads-view');
   const hrefs = Array.from(directView.querySelectorAll('a')).map((a) => a.getAttribute('href'));
 
+  assert.ok(hrefs.includes(MULTIGAMES_URLS.playWeb));
   assert.ok(hrefs.includes(MULTIGAMES_URLS.pcInstaller));
   assert.ok(hrefs.includes(MULTIGAMES_URLS.pcZip));
   assert.ok(hrefs.includes(MULTIGAMES_URLS.androidRetroArm64Apk));
@@ -546,6 +556,11 @@ test('test_modo_downloads_diretos_expoe_todos_links_oficiais', async (t) => {
   assert.ok(hrefs.includes(MULTIGAMES_URLS.ps3Guide));
   assert.ok(hrefs.includes('/acesso'));
   assert.ok(hrefs.includes(MULTIGAMES_URLS.legacySheet));
+  assert.equal(
+    screen.getByTestId('direct-play-web-link').getAttribute('href'),
+    MULTIGAMES_URLS.playWeb,
+  );
+  assert.equal(screen.getByTestId('catalog-link-hub').getAttribute('href'), '/acesso');
 
   fireEvent.click(screen.getByTestId('btn-back-step'));
   assert.ok(screen.getByTestId('device-chooser-view'));

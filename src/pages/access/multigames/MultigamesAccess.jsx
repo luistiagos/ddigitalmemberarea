@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FileSpreadsheet,
   Gamepad2,
+  Globe,
   HardDrive,
   Laptop,
   PlayCircle,
@@ -911,7 +912,30 @@ function DirectDownloadsStep({ hasPs2Access, hasXbox360Access }) {
         </div>
 
         <div className="divide-y divide-slate-800">
-          <div className="py-3.5 first:pt-0 space-y-2.5">
+          <div className="py-3.5 first:pt-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Globe className="h-5 w-5 text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-sm font-bold text-white">Jogar pelo Navegador (Online)</p>
+                <p className="text-xs text-slate-400">
+                  Clássicos direto em play.digitalstoregames.com, sem instalar nada
+                </p>
+              </div>
+            </div>
+            <a
+              href={MULTIGAMES_URLS.playWeb}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="direct-play-web-link"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2.5 no-underline shrink-0 transition-colors"
+            >
+              <PlayCircle className="h-3.5 w-3.5" />
+              <span>Jogar no Navegador</span>
+              <ExternalLink className="h-3 w-3 opacity-80" />
+            </a>
+          </div>
+
+          <div className="py-3.5 space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <Laptop className="h-5 w-5 text-cyan-400 shrink-0" />
@@ -1114,16 +1138,16 @@ function DirectDownloadsStep({ hasPs2Access, hasXbox360Access }) {
 
           <div className="py-3.5 space-y-2.5" data-testid="online-catalogs-section">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Catálogos de Jogos Online (Download Avulso no Navegador)
+              Acesso Direto aos ROMs (Download Avulso no Navegador)
             </p>
             <div className="flex flex-wrap gap-2">
               <Link
                 to="/acesso"
                 data-testid="catalog-link-hub"
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-900/75 hover:border-cyan-400 px-3.5 py-2 text-xs font-bold text-white no-underline transition-colors"
+                className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 px-4 py-2.5 text-xs font-bold text-white no-underline transition-colors"
               >
-                <Gamepad2 className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-                <span>Abrir Todos os Sistemas Liberados (/acesso)</span>
+                <Gamepad2 className="h-4 w-4 text-white shrink-0" />
+                <span>Acessar Todos os ROMs por Console (/acesso)</span>
               </Link>
             </div>
           </div>
@@ -1355,6 +1379,65 @@ export function MultigamesAccess({ forceMobile } = {}) {
                   </div>
                 </section>
 
+                <section
+                  aria-labelledby="direct-access-heading"
+                  data-testid="chooser-direct-access-section"
+                  className="pt-2 space-y-3"
+                >
+                  <h2
+                    id="direct-access-heading"
+                    className="text-xs font-extrabold uppercase tracking-wider text-slate-400 text-center"
+                  >
+                    Acesso Direto pelo Site (sem instalar aplicativo)
+                  </h2>
+
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <a
+                      href={MULTIGAMES_URLS.playWeb}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-testid="quick-play-web-link"
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-emerald-400/40 bg-[#13291e]/85 hover:border-emerald-300 hover:bg-[#163325] p-4 text-left no-underline transition-all shadow-lg shadow-black/25"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 group-hover:bg-emerald-500 group-hover:text-slate-950 transition-colors">
+                          <Globe className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block text-sm sm:text-base font-extrabold text-white leading-tight">
+                            Jogar pelo Navegador
+                          </span>
+                          <span className="block text-xs text-emerald-200/90 truncate">
+                            play.digitalstoregames.com
+                          </span>
+                        </div>
+                      </div>
+                      <ExternalLink className="h-4 w-4 text-emerald-300 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                    </a>
+
+                    <Link
+                      to="/acesso"
+                      data-testid="quick-catalog-link"
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-cyan-400/40 bg-[#10283d]/85 hover:border-cyan-300 hover:bg-[#14334d] p-4 text-left no-underline transition-all shadow-lg shadow-black/25"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/25 border border-cyan-400/45 text-white">
+                          <Gamepad2 className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <span className="block text-sm sm:text-base font-extrabold text-white leading-tight">
+                            Acesso Direto aos ROMs
+                          </span>
+                          <span className="block text-xs text-slate-200/90 truncate">
+                            Baixar jogos por console (/acesso)
+                          </span>
+                        </div>
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-white shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                </section>
+
                 <div className="pt-4 border-t border-slate-800/90 space-y-3 text-center">
                   <button
                     type="button"
@@ -1367,15 +1450,6 @@ export function MultigamesAccess({ forceMobile } = {}) {
                   </button>
 
                   <div className="flex items-center justify-center gap-4 flex-wrap text-xs text-slate-400">
-                    <Link
-                      to="/acesso"
-                      data-testid="quick-catalog-link"
-                      className="inline-flex items-center gap-1 hover:text-cyan-300 transition-colors no-underline text-slate-400"
-                    >
-                      <Gamepad2 className="h-3.5 w-3.5" />
-                      <span>Ver lista de jogos pelo site</span>
-                    </Link>
-
                     <a
                       href={MULTIGAMES_URLS.legacySheet}
                       target="_blank"
