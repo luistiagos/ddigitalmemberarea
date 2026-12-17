@@ -16,6 +16,14 @@ export const MULTIGAMES_URLS = Object.freeze({
   // PC / Notebook Windows (Retro Game System - edicao com conta)
   pcInstaller: 'https://versions.digitalstoregames.com/rgs/conta/Instalar-RetroGameSystem.exe',
   pcZip: 'https://versions.digitalstoregames.com/rgs/conta/RetroGameSystem.zip',
+  pcVideoMainMp4:
+    'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-multigames-pc-instalar-jogar.mp4?v=20261216',
+  pcVideoMainPoster:
+    'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-multigames-pc-instalar-jogar.jpg?v=20261216',
+  pcVideoTipsMp4:
+    'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-multigames-pc-dicas-controles-espaco.mp4?v=20261216',
+  pcVideoTipsPoster:
+    'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-multigames-pc-dicas-controles-espaco.jpg?v=20261216',
 
   // Celular / Tablet Android e Smart TV / TV Box
   androidRetroArm64Apk:
@@ -59,6 +67,35 @@ export const MULTIGAMES_URLS = Object.freeze({
   legacySheet:
     'https://docs.google.com/spreadsheets/d/1icpqRGMOSNQa-xg4KoOcSgxOPDonbHsQJ8VbgFbZlRw/edit?gid=1047109',
 });
+
+export const MULTIGAMES_PC_VIDEOS = Object.freeze([
+  {
+    id: 'pc-main',
+    isPrimary: true,
+    pill: 'Vídeo 1 · Comece por aqui',
+    title: 'Da página até abrir o primeiro jogo no PC',
+    description:
+      'Baixar o instalador, passar pelo aviso do Windows, entrar com seu e-mail, buscar jogos, escolher versão e baixar as capas.',
+    duration: '6:25 min',
+    src: MULTIGAMES_URLS.pcVideoMainMp4,
+    poster: MULTIGAMES_URLS.pcVideoMainPoster,
+    alt: 'Capa do vídeo 1: Retro Game System no PC — como instalar, entrar e jogar no Sistema Multigames',
+    ariaLabel: 'Assistir vídeo 1: Da página até abrir o primeiro jogo no PC (6:25 min)',
+  },
+  {
+    id: 'pc-tips',
+    isPrimary: false,
+    pill: 'Vídeo 2 · Dicas e ajustes',
+    title: 'Controles, teclado, 2 jogadores e espaço em disco',
+    description:
+      'Mapear controle (dica da Hotkey) e teclado, configurar 2 jogadores, liberar espaço sem perder o progresso, atualizar e abrir o manual.',
+    duration: '2:35 min',
+    src: MULTIGAMES_URLS.pcVideoTipsMp4,
+    poster: MULTIGAMES_URLS.pcVideoTipsPoster,
+    alt: 'Capa do vídeo 2: Controles, teclado, 2 jogadores e liberar espaço no Sistema Multigames',
+    ariaLabel: 'Assistir vídeo 2: Controles, teclado, 2 jogadores e espaço em disco (2:35 min)',
+  },
+]);
 
 export const MULTIGAMES_CORE_PLATFORMS = Object.freeze([
   { id: 'snes', mnemonic: 'snes' },

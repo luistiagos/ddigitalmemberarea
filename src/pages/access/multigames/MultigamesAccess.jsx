@@ -30,6 +30,7 @@ import {
 } from '../components/DeliveryBlocks';
 import {
   MULTIGAMES_DEVICES,
+  MULTIGAMES_PC_VIDEOS,
   MULTIGAMES_SECONDARY_DEVICES,
   MULTIGAMES_URLS,
   classifyMultigamesAccess,
@@ -110,6 +111,7 @@ function MultigamesPcDeliveryStep({ userEmail, isMobile }) {
       pagePublicUrl={PAGE_PUBLIC_URL}
       whatsappSupport={MULTIGAMES_URLS.whatsappSupport}
       stepThreeText="Escolha o console e o jogo que quiser na lista e clique para jogar! Os jogos e as BIOS já vêm prontos."
+      videos={MULTIGAMES_PC_VIDEOS}
       extraContent={extraContent}
     />
   );

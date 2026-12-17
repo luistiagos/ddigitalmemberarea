@@ -10,6 +10,7 @@ import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { ProductCard, resolveInternalAccessRoute } from '../components/ProductCard.jsx';
 import { MultigamesAccess } from '../pages/access/multigames/MultigamesAccess.jsx';
 import {
+  MULTIGAMES_PC_VIDEOS,
   MULTIGAMES_URLS,
   classifyMultigamesAccess,
   getMultigamesFlags,
@@ -236,6 +237,20 @@ test('test_modo_guiado_isola_conteudo_por_aparelho', async (t) => {
   // 1) PC
   fireEvent.click(screen.getByTestId('device-card-pc'));
   assert.ok(screen.getByTestId('panel-pc'));
+  assert.ok(screen.getByTestId('pc-tutorial-videos'));
+  const posterMain = screen.getByTestId('video-poster-pc-main');
+  const posterTips = screen.getByTestId('video-poster-pc-tips');
+  assert.equal(screen.queryByTestId('video-player-pc-main'), null);
+  assert.equal(screen.queryByTestId('video-player-pc-tips'), null);
+  fireEvent.click(posterMain);
+  const playerMain = screen.getByTestId('video-player-pc-main');
+  assert.equal(playerMain.getAttribute('src'), MULTIGAMES_PC_VIDEOS[0].src);
+  assert.equal(playerMain.getAttribute('poster'), MULTIGAMES_PC_VIDEOS[0].poster);
+  fireEvent.click(posterTips);
+  const playerTips = screen.getByTestId('video-player-pc-tips');
+  assert.equal(playerTips.getAttribute('src'), MULTIGAMES_PC_VIDEOS[1].src);
+  assert.equal(playerTips.getAttribute('poster'), MULTIGAMES_PC_VIDEOS[1].poster);
+  assert.equal(screen.queryByTestId('video-player-pc-main'), null);
   assert.equal(screen.queryByTestId('device-chooser-view'), null);
   assert.equal(
     screen.getByTestId('cta-pc-download').getAttribute('href'),
