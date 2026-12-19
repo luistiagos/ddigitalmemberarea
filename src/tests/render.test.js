@@ -178,6 +178,27 @@ test('GameCard e GameModal: links do Archive.org usam o proxy autenticado e link
   assert.equal(modalBtn.getAttribute('href'), expectedProxy);
 });
 
+// docs/modules/area-membros/bugs/2026-12-19-catalogo-acesso-entrega-primeiro-link-temporario-vencido-e-o-download-da-403.md
+test('GameCard e GameModal: jogo so com link temporario avisa no lugar do botao de baixar', async (t) => {
+  t.after(() => cleanup());
+  const game = {
+    id: 'ps3_x',
+    displayTitle: 'Jogo X',
+    versions: [{ rawPath: 'Jogo X.zip', link: 'https://cdn.psgamedl.com/PS3-DEC/X.zip?e=1&s=x', format: 'ZIP', region: 'USA' }],
+  };
+  const platform = { id: 'ps3', shortName: 'PS3', name: 'PlayStation 3' };
+  for (const viewMode of ['grid', 'list']) {
+    render(h(GameCard, { game, platform, viewMode, onSelectGame: () => {} }));
+    assert.ok(screen.getByText('Sem download no momento'));
+    assert.equal(screen.queryByTitle('Baixar Jogo X'), null);
+    cleanup();
+  }
+  render(h(GameModal, { game, platform, onClose: () => {}, onShowToast: () => {} }));
+  assert.ok(screen.getByText('Este jogo está sem link de download no momento.'));
+  assert.equal(screen.queryByText(/Baixar Jogo/), null);
+  assert.equal(screen.queryByText(/Copiar Link/), null);
+});
+
 // docs/modules/area-membros/bugs/2026-12-10-download-pelo-catalogo-da-area-do-cliente-salva-o-arquivo-com-percent-20-no-nome.md
 test('GameModal: versao do HF mostra o nome certo, copia o nome e avisa do %20; Archive nao mostra', async (t) => {
   const copiedTexts = [];

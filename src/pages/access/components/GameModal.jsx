@@ -30,6 +30,7 @@ export function GameModal({ game, platform, onClose, onShowToast }) {
   const versions = game.versions || [];
   const currentVersion = versions[selectedVersionIdx] || versions[0] || {};
   const downloadLink = resolveVersionDownloadLink(versions, selectedVersionIdx);
+  const hasDownload = downloadLink !== '#';
   const consoleName = platform?.name || 'Sistema Oficial';
 
   // O HF entrega o arquivo com o nome codificado (Gex%20%28Europe%29.chd) e o link nao tem como
@@ -218,36 +219,44 @@ export function GameModal({ game, platform, onClose, onShowToast }) {
                 </div>
               )}
 
-              <a
-                href={downloadLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                download
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-gray-950 font-black text-sm py-3 px-6 shadow-lg shadow-emerald-500/20 transition-all hover:scale-[1.01]"
-              >
-                <Download className="w-5 h-5" />
-                <span>
-                  Baixar Jogo {currentVersion.sizeFormatted ? `(${currentVersion.sizeFormatted})` : ''}
-                </span>
-              </a>
+              {hasDownload ? (
+                <>
+                  <a
+                    href={downloadLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-gray-950 font-black text-sm py-3 px-6 shadow-lg shadow-emerald-500/20 transition-all hover:scale-[1.01]"
+                  >
+                    <Download className="w-5 h-5" />
+                    <span>
+                      Baixar Jogo {currentVersion.sizeFormatted ? `(${currentVersion.sizeFormatted})` : ''}
+                    </span>
+                  </a>
 
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-gray-300 hover:text-white font-semibold text-xs py-2.5 px-4 border border-gray-800 transition-colors"
-              >
-                {copied ? (
-                  <>
-                    <Check className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-400">Link Copiado com Sucesso!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4" />
-                    <span>Copiar Link Direto de Download</span>
-                  </>
-                )}
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="w-full flex items-center justify-center gap-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-gray-300 hover:text-white font-semibold text-xs py-2.5 px-4 border border-gray-800 transition-colors"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-4 h-4 text-emerald-400" />
+                        <span className="text-emerald-400">Link Copiado com Sucesso!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" />
+                        <span>Copiar Link Direto de Download</span>
+                      </>
+                    )}
+                  </button>
+                </>
+              ) : (
+                <p role="status" className="rounded-xl bg-gray-900/80 border border-gray-800 p-4 text-sm text-center text-gray-300">
+                  Este jogo está sem link de download no momento.
+                </p>
+              )}
             </div>
           </div>
         </div>

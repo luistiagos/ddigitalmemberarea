@@ -7,6 +7,7 @@ export function GameCard({ game, platform, viewMode, onSelectGame }) {
 
   const primaryVersion = game.versions?.[0] || {};
   const downloadLink = toAccessibleDownloadUrl(primaryVersion.link || '#');
+  const hasDownload = downloadLink !== '#';
   const consoleName = platform?.shortName || 'OFICIAL';
   const caseClass = platform?.caseClass || 'case-ps2';
 
@@ -56,18 +57,22 @@ export function GameCard({ game, platform, viewMode, onSelectGame }) {
           <span className="text-xs font-semibold text-gray-400">
             {game.bestSizeFormatted || 'Digital'}
           </span>
-          <a
-            href={downloadLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            download
-            onClick={(e) => e.stopPropagation()}
-            className="game-btn-download !w-auto px-3 py-1.5 text-xs"
-            title={`Baixar ${game.displayTitle}`}
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Baixar</span>
-          </a>
+          {hasDownload ? (
+            <a
+              href={downloadLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              download
+              onClick={(e) => e.stopPropagation()}
+              className="game-btn-download !w-auto px-3 py-1.5 text-xs"
+              title={`Baixar ${game.displayTitle}`}
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Baixar</span>
+            </a>
+          ) : (
+            <span className="text-xs text-gray-400 text-center">Sem download no momento</span>
+          )}
         </div>
       </div>
     );
@@ -140,18 +145,22 @@ export function GameCard({ game, platform, viewMode, onSelectGame }) {
             <span className="game-tag-pill truncate max-w-[110px]">• {game.genre}</span>
           )}
         </div>
-        <a
-          href={downloadLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          download
-          onClick={(e) => e.stopPropagation()}
-          className="game-btn-download"
-          title={`Baixar ${game.displayTitle}`}
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Baixar ROM</span>
-        </a>
+        {hasDownload ? (
+          <a
+            href={downloadLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            download
+            onClick={(e) => e.stopPropagation()}
+            className="game-btn-download"
+            title={`Baixar ${game.displayTitle}`}
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Baixar ROM</span>
+          </a>
+        ) : (
+          <span className="text-xs text-gray-400 text-center">Sem download no momento</span>
+        )}
       </div>
     </div>
   );

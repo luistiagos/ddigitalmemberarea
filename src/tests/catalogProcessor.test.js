@@ -13,6 +13,7 @@ import {
   isArchiveOrgUrl,
   isHuggingFaceUrl,
   toAccessibleDownloadUrl,
+  isTemporaryLink,
   resolveVersionDownloadLink,
   getHfDownloadFileName,
   toHfSavedFileName,
@@ -428,4 +429,62 @@ test('isPs2OplCompatibleEntry e processAndGroupEntries (ps2iso) - exclui CHD e B
   const gowPs2 = groupedPs2.find((g) => g.displayTitle === 'God of War');
   assert.equal(gowPs2.versions.length, 2);
   assert.ok(gowPs2.versions.some((v) => v.format === 'CHD'));
+});
+
+// docs/modules/area-membros/bugs/2026-12-19-catalogo-acesso-entrega-primeiro-link-temporario-vencido-e-o-download-da-403.md
+const TEMP_LINK = 'https://cdn.psgamedl.com/PS3-DEC/Deadpool%20(Europe).zip?e=1795710294&s=x';
+const ARCHIVE_LINK = 'https://archive.org/download/sony_playstation3_d_part2/Deadpool%20(USA).iso';
+const PS3 = { id: 'ps3', mnemonic: 'ps3' };
+
+test('isTemporaryLink - so os CDNs assinados do ROMsFun, e nunca viram link na pagina', () => {
+  for (const url of [TEMP_LINK, 'https://sto2.romsforever.co/0:/PS3-PSN/?e=1&s=x#Jogo.zip', 'https://sto.romsfast.com/OpenBOR/a.pak']) {
+    assert.equal(isTemporaryLink(url), true, url);
+    assert.equal(toAccessibleDownloadUrl(url), '#', url);
+  }
+  for (const url of [ARCHIVE_LINK, 'https://1fichier.com/?abc&af=1&e=1795620519&s=x', 'https://notpsgamedl.com/a.zip', '', null, 'x']) {
+    assert.equal(isTemporaryLink(url), false, String(url));
+  }
+});
+
+test('processAndGroupEntries - versao com link temporario sai do card quando outra funciona', () => {
+  const [game, ...rest] = processAndGroupEntries([
+    { path: 'Deadpool (Europe).zip', link: TEMP_LINK },
+    { path: 'Deadpool (Brazil).zip', link: TEMP_LINK },
+    { path: 'Deadpool (USA).iso', link: ARCHIVE_LINK, size: '5992808448' },
+  ], PS3);
+
+  assert.equal(rest.length, 0);
+  assert.deepEqual(game.versions.map((v) => v.link), [ARCHIVE_LINK]);
+  assert.equal(game.versionsCount, 1);
+  assert.equal(game.versionsLabel, '');
+  assert.equal(game.regionsLabel, 'USA');
+  assert.equal(game.isPTBR, false);
+  assert.equal(game.bestSizeFormatted, '5.58 GB');
+  assert.equal(resolveVersionDownloadLink(game.versions), toAccessibleDownloadUrl(ARCHIVE_LINK));
+});
+
+test('processAndGroupEntries - jogo so com link temporario continua no catalogo, sem link', () => {
+  const [game] = processAndGroupEntries([{ path: 'Deadpool (Europe).zip', link: TEMP_LINK }], PS3);
+  assert.equal(game.versions.length, 1);
+  assert.equal(resolveVersionDownloadLink(game.versions), '#');
+});
+
+test('processAndGroupEntries - disco que so existe em link temporario fica visivel, depois dos que baixam', () => {
+  const [game] = processAndGroupEntries([
+    { path: 'Jogo (USA) (Disc 1).zip', link: TEMP_LINK },
+    { path: 'Jogo (USA) (Disc 2).iso', link: ARCHIVE_LINK },
+  ], PS3);
+  assert.equal(game.discsLabel, '2 Discos');
+  assert.deepEqual(game.versions.map((v) => v.disc), ['Disco 2', 'Disco 1']);
+});
+
+test('hydrateGroupedCatalog - cache gravado antes da regra tambem perde o link temporario', () => {
+  const version = (link, region) => ({ link, region, disc: '', isPTBR: false, sizeFormatted: '' });
+  const [game] = hydrateGroupedCatalog([{
+    displayTitle: 'Deadpool', versions: [version(TEMP_LINK, 'Europa'), version(ARCHIVE_LINK, 'USA')],
+    discs: [], regions: ['Europa', 'USA'], versionsCount: 2, versionsLabel: '2 Versões', regionsLabel: 'Europa, USA',
+  }], PS3);
+  assert.deepEqual(game.versions.map((v) => v.link), [ARCHIVE_LINK]);
+  assert.equal(game.versionsCount, 1);
+  assert.equal(game.regionsLabel, 'USA');
 });

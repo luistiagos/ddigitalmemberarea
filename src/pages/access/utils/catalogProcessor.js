@@ -260,6 +260,21 @@ export function isHuggingFaceUrl(url) {
   }
 }
 
+// Link assinado do ROMsFun (?e=<validade>&s=<assinatura>): vale cerca de 24 h e so no IP que o pediu. No banco
+// ele e a chave para o RetroBatNew gerar outro na hora; no navegador do cliente da 403, vencido ou nao.
+// docs/modules/area-membros/bugs/2026-12-19-catalogo-acesso-entrega-primeiro-link-temporario-vencido-e-o-download-da-403.md
+const TEMPORARY_LINK_DOMAINS = ['psgamedl.com', 'romsforever.co', 'romsfast.com'];
+
+export function isTemporaryLink(url) {
+  if (!url || typeof url !== 'string') return false;
+  try {
+    const host = new URL(url.trim()).hostname.toLowerCase();
+    return TEMPORARY_LINK_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
+  } catch {
+    return false;
+  }
+}
+
 // Nome certo do arquivo de um link do HF: o ultimo segmento do caminho, decodificado
 // ("Gex (Europe).chd"). Fora do HF, ou com URL invalida, devolve null. Recebe o link ORIGINAL
 // da versao, nao o de toAccessibleDownloadUrl.
@@ -290,7 +305,7 @@ export function toHfSavedFileName(name) {
 export function toAccessibleDownloadUrl(url) {
   if (!url || typeof url !== 'string') return '#';
   const trimmed = url.trim();
-  if (!trimmed || trimmed === '#') return '#';
+  if (!trimmed || trimmed === '#' || isTemporaryLink(trimmed)) return '#';
   if (isArchiveOrgUrl(trimmed)) {
     return `${ARCHIVE_PROXY_URL}?url=${encodeURIComponent(trimmed)}`;
   }
@@ -312,6 +327,10 @@ function getDiscSortRank(disc) {
 export function sortGroupVersions(versions, discsCount = 0) {
   if (!Array.isArray(versions) || versions.length <= 1) return versions || [];
   return [...versions].sort((a, b) => {
+    const tempA = isTemporaryLink(a?.link) ? 1 : 0;
+    const tempB = isTemporaryLink(b?.link) ? 1 : 0;
+    if (tempA !== tempB) return tempA - tempB;
+
     const ptA = a?.isPTBR ? 0 : 1;
     const ptB = b?.isPTBR ? 0 : 1;
     if (ptA !== ptB) return ptA - ptB;
@@ -324,6 +343,39 @@ export function sortGroupVersions(versions, discsCount = 0) {
 
     return getDownloadHostPriority(a?.link) - getDownloadHostPriority(b?.link);
   });
+}
+
+/**
+ * Tira do grupo as versoes de link temporario quando outra versao do mesmo disco funciona, e refaz discos, regioes
+ * e selo PT-BR com o que sobrou. Grupo em que nada sai volta intacto (o mesmo objeto).
+ */
+export function dropTemporaryVersions(group) {
+  const versions = Array.isArray(group?.versions) ? group.versions : [];
+  const servedDiscs = new Set(versions.filter((v) => !isTemporaryLink(v?.link)).map((v) => v?.disc || ''));
+  const kept = versions.filter((v) => !isTemporaryLink(v?.link) || !servedDiscs.has(v?.disc || ''));
+  if (kept.length === versions.length) return group;
+  return {
+    ...group,
+    versions: kept,
+    discs: new Set(kept.map((v) => v.disc).filter(Boolean)),
+    regions: new Set(kept.map((v) => v.region).filter((r) => r && r !== 'Global')),
+    isPTBR: kept.some((v) => v.isPTBR),
+  };
+}
+
+// Campos do card que saem da lista de versoes. Usado no agrupamento e na leitura do cache.
+function summarizeVersions(group) {
+  const regions = Array.from(group.regions);
+  const versions = sortGroupVersions(group.versions, group.discs.size);
+  return {
+    versions,
+    bestSizeFormatted: versions[0]?.sizeFormatted || group.bestSizeFormatted,
+    discsCount: group.discs.size,
+    discsLabel: group.discs.size > 1 ? `${group.discs.size} Discos` : '',
+    versionsCount: versions.length,
+    versionsLabel: versions.length > 1 ? `${versions.length} Versões` : '',
+    regionsLabel: regions.join(', '),
+  };
 }
 
 export function resolveVersionDownloadLink(versions, selectedVersionIdx = 0) {
@@ -601,28 +653,21 @@ export function processAndGroupEntries(rawEntries, platform) {
 
   const activeGroups = groups.filter((g) => !g._merged);
   const groupedList = activeGroups.map((g) => {
-    const { _titleKeys, _merged, _mergedInto, ...cleanGroup } = g;
-    const discsArr = Array.from(cleanGroup.discs);
-    const regionsArr = Array.from(cleanGroup.regions);
-    const orderedVersions = sortGroupVersions(cleanGroup.versions, discsArr.length);
+    const { _titleKeys, _merged, _mergedInto, ...rawGroup } = g;
+    const cleanGroup = dropTemporaryVersions(rawGroup);
+    const summary = summarizeVersions(cleanGroup);
 
     const score = computePopularityScore(
       cleanGroup.displayTitle,
       cleanGroup.rawPrimaryPath,
-      orderedVersions.length,
+      summary.versionsCount,
       cleanGroup.hasCover,
       cleanGroup.isPTBR
     );
 
     return {
       ...cleanGroup,
-      versions: orderedVersions,
-      bestSizeFormatted: orderedVersions[0]?.sizeFormatted || cleanGroup.bestSizeFormatted,
-      discsCount: discsArr.length,
-      discsLabel: discsArr.length > 1 ? `${discsArr.length} Discos` : '',
-      versionsCount: orderedVersions.length,
-      versionsLabel: orderedVersions.length > 1 ? `${orderedVersions.length} Versões` : '',
-      regionsLabel: regionsArr.join(', '),
+      ...summary,
       popularityScore: score,
     };
   });
@@ -657,13 +702,15 @@ export function hydrateGroupedCatalog(cachedData, platform) {
     return processAndGroupEntries(cachedData, platform);
   }
   return cachedData.map((g) => {
-    const discs = g.discs instanceof Set ? g.discs : new Set(Array.isArray(g.discs) ? g.discs : []);
-    return {
+    const restored = {
       ...g,
-      versions: sortGroupVersions(g.versions, discs.size),
-      discs,
+      discs: g.discs instanceof Set ? g.discs : new Set(Array.isArray(g.discs) ? g.discs : []),
       regions: g.regions instanceof Set ? g.regions : new Set(Array.isArray(g.regions) ? g.regions : []),
     };
+    // Cache gravado antes da regra de link temporario: o grupo muda e os rotulos do card tem de acompanhar.
+    const group = dropTemporaryVersions(restored);
+    if (group !== restored) return { ...group, ...summarizeVersions(group) };
+    return { ...group, versions: sortGroupVersions(group.versions, group.discs.size) };
   });
 }
 
