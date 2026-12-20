@@ -126,15 +126,15 @@ test('hydrateGroupedCatalog - restores pre-grouped cache without re-running grou
 test('processAndGroupEntries - nome de arquivo de uma palavra nao vira titulo com regiao (isArcadeStem)', () => {
   const cover = 'https://cdn/covers/ps2/Burnout_Europe.png';
   const ps2 = processAndGroupEntries([
-    { path: 'ps2/Burnout.chd', name: 'Burnout (Europe) (En,Fr,De,Es,It)', cover2d_url: cover },
-    { path: 'ps2/Burnout (USA).chd', name: 'Burnout (USA)', cover2d_url: cover },
+    { path: 'ps2/Burnout.chd', link: 'https://dl/jogo', name: 'Burnout (Europe) (En,Fr,De,Es,It)', cover2d_url: cover },
+    { path: 'ps2/Burnout (USA).chd', link: 'https://dl/jogo', name: 'Burnout (USA)', cover2d_url: cover },
   ], { id: 'ps2', mnemonic: 'ps2' });
   assert.equal(ps2.length, 1, 'Burnout.chd e Burnout (USA).chd sao o mesmo jogo: 1 card');
   assert.equal(ps2[0].displayTitle, 'Burnout');
   assert.equal(ps2[0].versions.length, 2);
 
   const cps2 = processAndGroupEntries([
-    { path: 'cps2/sfa3.zip', name: 'Street Fighter Alpha 3 (Euro 980904)' },
+    { path: 'cps2/sfa3.zip', link: 'https://dl/jogo', name: 'Street Fighter Alpha 3 (Euro 980904)' },
   ], { id: 'cps2', mnemonic: 'cps2' });
   assert.equal(cps2[0].displayTitle, 'Street Fighter Alpha 3 (Euro 980904)', 'ROM de arcade segue usando o name');
 });
@@ -151,27 +151,27 @@ test('processAndGroupEntries - capa igual: o mesmo jogo com nome regional junta,
   const group = (entries, id = 'snes') => processAndGroupEntries(entries, { id, mnemonic: id });
 
   const bof = group([
-    { path: 'snes/Breath of Fire (USA).sfc', cover2d_url: 'https://cdn/bof.png' },
-    { path: 'snes/Breath of Fire - Ryuu no Senshi (Japan).sfc', cover2d_url: 'https://cdn/bof.png' },
+    { path: 'snes/Breath of Fire (USA).sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/bof.png' },
+    { path: 'snes/Breath of Fire - Ryuu no Senshi (Japan).sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/bof.png' },
   ]);
   assert.equal(bof.length, 1, 'Breath of Fire US e o titulo japones sao o mesmo jogo');
 
   const ssw = group([
-    { path: 'snes/Super Star Wars (USA).sfc', cover2d_url: 'https://cdn/ssw.png' },
-    { path: 'snes/Super Star Wars - Return of the Jedi (USA).sfc', cover2d_url: 'https://cdn/ssw.png' },
+    { path: 'snes/Super Star Wars (USA).sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/ssw.png' },
+    { path: 'snes/Super Star Wars - Return of the Jedi (USA).sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/ssw.png' },
   ]);
   assert.equal(ssw.length, 2, 'dois nomes na mesma regiao sao dois jogos');
 
   const dw = group([
-    { path: 'ps2/Dynasty Warriors 4 (USA).chd', cover2d_url: 'https://cdn/dw4.png' },
-    { path: 'ps2/Dynasty Warriors 4 - Empires (USA).chd', cover2d_url: 'https://cdn/dw4.png' },
+    { path: 'ps2/Dynasty Warriors 4 (USA).chd', link: 'https://dl/jogo', cover2d_url: 'https://cdn/dw4.png' },
+    { path: 'ps2/Dynasty Warriors 4 - Empires (USA).chd', link: 'https://dl/jogo', cover2d_url: 'https://cdn/dw4.png' },
   ], 'ps2');
   assert.equal(dw.length, 2, 'spin-off Empires na mesma regiao fica separado');
 
   const demo = group([
-    { path: 'ps2/Death by Degrees (USA).chd', cover2d_url: 'https://cdn/dbd.png' },
-    { path: 'ps2/Death by Degrees - Tekken - Nina Williams (Japan).chd', cover2d_url: 'https://cdn/dbd.png' },
-    { path: 'ps2/Death by Degrees (Japan) (Taikenban).chd', cover2d_url: 'https://cdn/dbd.png' },
+    { path: 'ps2/Death by Degrees (USA).chd', link: 'https://dl/jogo', cover2d_url: 'https://cdn/dbd.png' },
+    { path: 'ps2/Death by Degrees - Tekken - Nina Williams (Japan).chd', link: 'https://dl/jogo', cover2d_url: 'https://cdn/dbd.png' },
+    { path: 'ps2/Death by Degrees (Japan) (Taikenban).chd', link: 'https://dl/jogo', cover2d_url: 'https://cdn/dbd.png' },
   ], 'ps2');
   const dbdMain = demo.find((g) => g.versions.some((v) => v.rawPath.includes('Nina Williams')));
   assert.ok(dbdMain.versions.some((v) => v.rawPath === 'ps2/Death by Degrees (USA).chd'),
@@ -181,9 +181,9 @@ test('processAndGroupEntries - capa igual: o mesmo jogo com nome regional junta,
 test('processAndGroupEntries - capa compartilhada por varios grupos: a entrada procura em todos', () => {
   const cover = 'https://cdn/ratchet1.png';
   const grouped = processAndGroupEntries([
-    { path: 'ps2/Ratchet & Clank (USA).chd', cover2d_url: cover },
-    { path: 'ps2/Ratchet & Clank 2 (USA).chd', cover2d_url: cover },
-    { path: 'ps2/Ratchet & Clank 2 - Gagaga! Ginga no Commando-ssu (Japan).chd', cover2d_url: cover },
+    { path: 'ps2/Ratchet & Clank (USA).chd', link: 'https://dl/jogo', cover2d_url: cover },
+    { path: 'ps2/Ratchet & Clank 2 (USA).chd', link: 'https://dl/jogo', cover2d_url: cover },
+    { path: 'ps2/Ratchet & Clank 2 - Gagaga! Ginga no Commando-ssu (Japan).chd', link: 'https://dl/jogo', cover2d_url: cover },
   ], { id: 'ps2', mnemonic: 'ps2' });
   assert.equal(grouped.length, 2, 'Ratchet & Clank 1 e o 2 (com o titulo japones do 2) = 2 cards');
   const r2 = grouped.find((g) => g.versions.some((v) => v.rawPath.includes('Clank 2 (USA)')));
@@ -193,9 +193,9 @@ test('processAndGroupEntries - capa compartilhada por varios grupos: a entrada p
 test('processAndGroupEntries - chaves internas nao vazam e grupos absorvidos sao filtrados', () => {
   const sharedCover = 'https://cdn/bof.png';
   const rawEntries = [
-    { path: 'snes/Breath of Fire.sfc' }, // sem capa -> cria grupo inicial via compKey
-    { path: 'snes/Breath of Fire - Ryuu no Senshi (Japan).sfc', cover2d_url: sharedCover }, // cria grupo com capa e regiao JP
-    { path: 'snes/Breath of Fire (USA).sfc', cover2d_url: sharedCover }, // casa com grupo 2 por regiao e absorve grupo 1 por compKey
+    { path: 'snes/Breath of Fire.sfc', link: 'https://dl/jogo' }, // sem capa -> cria grupo inicial via compKey
+    { path: 'snes/Breath of Fire - Ryuu no Senshi (Japan).sfc', link: 'https://dl/jogo', cover2d_url: sharedCover }, // cria grupo com capa e regiao JP
+    { path: 'snes/Breath of Fire (USA).sfc', link: 'https://dl/jogo', cover2d_url: sharedCover }, // casa com grupo 2 por regiao e absorve grupo 1 por compKey
   ];
   const grouped = processAndGroupEntries(rawEntries, { id: 'snes', mnemonic: 'snes' });
   assert.equal(grouped.length, 1, 'Grupo absorvido deve ser unificado em 1 card');
@@ -463,19 +463,24 @@ test('processAndGroupEntries - versao com link temporario sai do card quando out
   assert.equal(resolveVersionDownloadLink(game.versions), toAccessibleDownloadUrl(ARCHIVE_LINK));
 });
 
-test('processAndGroupEntries - jogo so com link temporario continua no catalogo, sem link', () => {
-  const [game] = processAndGroupEntries([{ path: 'Deadpool (Europe).zip', link: TEMP_LINK }], PS3);
-  assert.equal(game.versions.length, 1);
-  assert.equal(resolveVersionDownloadLink(game.versions), '#');
+test('processAndGroupEntries - jogo sem nenhum link que funcione sai do catalogo, e os outros ficam', () => {
+  const games = processAndGroupEntries([
+    { path: 'Jogo A (Europe).zip', link: TEMP_LINK },
+    { path: 'Jogo B (USA).zip' },
+    { path: 'Jogo C (USA).zip', link: 'link' },
+    { path: 'Deadpool (USA).iso', link: ARCHIVE_LINK },
+  ], PS3);
+  assert.deepEqual(games.map((g) => g.displayTitle), ['Deadpool']);
 });
 
-test('processAndGroupEntries - disco que so existe em link temporario fica visivel, depois dos que baixam', () => {
+test('processAndGroupEntries - versao temporaria sem disco sai e os discos que baixam ficam', () => {
   const [game] = processAndGroupEntries([
-    { path: 'Jogo (USA) (Disc 1).zip', link: TEMP_LINK },
-    { path: 'Jogo (USA) (Disc 2).iso', link: ARCHIVE_LINK },
+    { path: 'Jogo [DVD1].rar', link: ARCHIVE_LINK },
+    { path: 'Jogo [DVD2].rar', link: ARCHIVE_LINK },
+    { path: 'Jogo (USA).7z', link: TEMP_LINK },
   ], PS3);
   assert.equal(game.discsLabel, '2 Discos');
-  assert.deepEqual(game.versions.map((v) => v.disc), ['Disco 2', 'Disco 1']);
+  assert.deepEqual(game.versions.map((v) => v.disc), ['Disco 1', 'Disco 2']);
 });
 
 test('hydrateGroupedCatalog - cache gravado antes da regra tambem perde o link temporario', () => {
@@ -487,4 +492,11 @@ test('hydrateGroupedCatalog - cache gravado antes da regra tambem perde o link t
   assert.deepEqual(game.versions.map((v) => v.link), [ARCHIVE_LINK]);
   assert.equal(game.versionsCount, 1);
   assert.equal(game.regionsLabel, 'USA');
+});
+
+test('hydrateGroupedCatalog - jogo so com link temporario no cache antigo sai da lista', () => {
+  const cache = [TEMP_LINK, ARCHIVE_LINK].map((link, i) => ({
+    displayTitle: `Jogo ${i}`, versions: [{ link, region: 'USA', disc: '', isPTBR: false }], discs: [], regions: ['USA'],
+  }));
+  assert.deepEqual(hydrateGroupedCatalog(cache, PS3).map((g) => g.displayTitle), ['Jogo 1']);
 });

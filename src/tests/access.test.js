@@ -318,7 +318,7 @@ test('test_t5_contract_manifest_payload_and_cache_db_name', async () => {
   let sentPayload = null;
   axios.post = async (url, data) => {
     sentPayload = data;
-    return { data: { entries: [{ path: 'cps2/test.zip' }] } };
+    return { data: { entries: [{ path: 'cps2/test.zip', link: 'https://dl/jogo' }] } };
   };
   try {
     await getPlatformManifest('cps2');
@@ -514,6 +514,6 @@ test('test_mame_versao_de_cada_romset_leva_rotulo', () => {
   assert.deepEqual(sf2.versions.map((v) => v.sourceLabel).sort(), ['MAME 0.289', 'MAME 2003+']);
 
   // Plataforma sem sourceLabels nao ganha rotulo
-  const cps2 = processAndGroupEntries([{ path: 'sfa3.zip', name: 'Street Fighter Alpha 3', manifest_path: 'cps2/sfa3.zip' }], { id: 'cps2', mnemonic: 'cps2' });
+  const cps2 = processAndGroupEntries([{ path: 'sfa3.zip', link: 'https://dl/jogo', name: 'Street Fighter Alpha 3', manifest_path: 'cps2/sfa3.zip' }], { id: 'cps2', mnemonic: 'cps2' });
   assert.equal(cps2[0].versions[0].sourceLabel, '');
 });

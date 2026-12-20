@@ -305,7 +305,7 @@ export function toHfSavedFileName(name) {
 export function toAccessibleDownloadUrl(url) {
   if (!url || typeof url !== 'string') return '#';
   const trimmed = url.trim();
-  if (!trimmed || trimmed === '#' || isTemporaryLink(trimmed)) return '#';
+  if (!/^https?:\/\//i.test(trimmed) || isTemporaryLink(trimmed)) return '#';
   if (isArchiveOrgUrl(trimmed)) {
     return `${ARCHIVE_PROXY_URL}?url=${encodeURIComponent(trimmed)}`;
   }
@@ -327,10 +327,6 @@ function getDiscSortRank(disc) {
 export function sortGroupVersions(versions, discsCount = 0) {
   if (!Array.isArray(versions) || versions.length <= 1) return versions || [];
   return [...versions].sort((a, b) => {
-    const tempA = isTemporaryLink(a?.link) ? 1 : 0;
-    const tempB = isTemporaryLink(b?.link) ? 1 : 0;
-    if (tempA !== tempB) return tempA - tempB;
-
     const ptA = a?.isPTBR ? 0 : 1;
     const ptB = b?.isPTBR ? 0 : 1;
     if (ptA !== ptB) return ptA - ptB;
@@ -346,13 +342,14 @@ export function sortGroupVersions(versions, discsCount = 0) {
 }
 
 /**
- * Tira do grupo as versoes de link temporario quando outra versao do mesmo disco funciona, e refaz discos, regioes
- * e selo PT-BR com o que sobrou. Grupo em que nada sai volta intacto (o mesmo objeto).
+ * Tira do grupo as versoes que a pagina nao consegue baixar e refaz discos, regioes e selo PT-BR com o que sobrou.
+ * Grupo em que nada sai volta intacto (o mesmo objeto); sem nenhuma versao, devolve null: o jogo sai do catalogo.
+ * Vale so para /acesso: no banco a linha fica, porque o RetroBatNew gera o link na hora a partir dela.
  */
-export function dropTemporaryVersions(group) {
+export function dropUnavailableVersions(group) {
   const versions = Array.isArray(group?.versions) ? group.versions : [];
-  const servedDiscs = new Set(versions.filter((v) => !isTemporaryLink(v?.link)).map((v) => v?.disc || ''));
-  const kept = versions.filter((v) => !isTemporaryLink(v?.link) || !servedDiscs.has(v?.disc || ''));
+  const kept = versions.filter((v) => toAccessibleDownloadUrl(v?.link) !== '#');
+  if (kept.length === 0) return null;
   if (kept.length === versions.length) return group;
   return {
     ...group,
@@ -652,9 +649,10 @@ export function processAndGroupEntries(rawEntries, platform) {
   }
 
   const activeGroups = groups.filter((g) => !g._merged);
-  const groupedList = activeGroups.map((g) => {
+  const groupedList = activeGroups.flatMap((g) => {
     const { _titleKeys, _merged, _mergedInto, ...rawGroup } = g;
-    const cleanGroup = dropTemporaryVersions(rawGroup);
+    const cleanGroup = dropUnavailableVersions(rawGroup);
+    if (!cleanGroup) return [];
     const summary = summarizeVersions(cleanGroup);
 
     const score = computePopularityScore(
@@ -701,14 +699,15 @@ export function hydrateGroupedCatalog(cachedData, platform) {
   if (!isGroupedCatalogCache(cachedData)) {
     return processAndGroupEntries(cachedData, platform);
   }
-  return cachedData.map((g) => {
+  return cachedData.flatMap((g) => {
     const restored = {
       ...g,
       discs: g.discs instanceof Set ? g.discs : new Set(Array.isArray(g.discs) ? g.discs : []),
       regions: g.regions instanceof Set ? g.regions : new Set(Array.isArray(g.regions) ? g.regions : []),
     };
-    // Cache gravado antes da regra de link temporario: o grupo muda e os rotulos do card tem de acompanhar.
-    const group = dropTemporaryVersions(restored);
+    // Cache gravado antes da regra de link indisponivel: o grupo muda e os rotulos do card tem de acompanhar.
+    const group = dropUnavailableVersions(restored);
+    if (!group) return [];
     if (group !== restored) return { ...group, ...summarizeVersions(group) };
     return { ...group, versions: sortGroupVersions(group.versions, group.discs.size) };
   });

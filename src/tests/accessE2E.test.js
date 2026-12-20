@@ -238,18 +238,18 @@ test('E2E - Agrupamento por Capa: Separação de Sequências vs Fusão de Tradu�
 
   // 1. Sequências de Dragon Ball Z Sparking NUNCA devem fundir
   const dbzEntries = [
-    { path: 'ps2/Dragon Ball Z - Sparking!.iso', cover2d_url: sharedDbzCover },
-    { path: 'ps2/Dragon Ball Z - Sparking! Neo.iso', cover2d_url: sharedDbzCover },
-    { path: 'ps2/Dragon Ball Z - Sparking! Meteor.iso', cover2d_url: sharedDbzCover },
+    { path: 'ps2/Dragon Ball Z - Sparking!.iso', link: 'https://dl/jogo', cover2d_url: sharedDbzCover },
+    { path: 'ps2/Dragon Ball Z - Sparking! Neo.iso', link: 'https://dl/jogo', cover2d_url: sharedDbzCover },
+    { path: 'ps2/Dragon Ball Z - Sparking! Meteor.iso', link: 'https://dl/jogo', cover2d_url: sharedDbzCover },
   ];
   const dbzGroups = processAndGroupEntries(dbzEntries, { id: 'ps2', mnemonic: 'ps2' });
   assert.equal(dbzGroups.length, 3, 'Sparking, Neo e Meteor devem ser 3 cards separados');
 
   // 2. Sequências de Rushing Beat NUNCA devem fundir
   const rushingEntries = [
-    { path: 'snes/Rushing Beat.sfc', cover2d_url: sharedRushingCover },
-    { path: 'snes/Rushing Beat Ran - Fukusei Toshi.sfc', cover2d_url: sharedRushingCover },
-    { path: 'snes/Rushing Beat Shura.sfc', cover2d_url: sharedRushingCover },
+    { path: 'snes/Rushing Beat.sfc', link: 'https://dl/jogo', cover2d_url: sharedRushingCover },
+    { path: 'snes/Rushing Beat Ran - Fukusei Toshi.sfc', link: 'https://dl/jogo', cover2d_url: sharedRushingCover },
+    { path: 'snes/Rushing Beat Shura.sfc', link: 'https://dl/jogo', cover2d_url: sharedRushingCover },
   ];
   const rushingGroups = processAndGroupEntries(rushingEntries, { id: 'snes', mnemonic: 'snes' });
   assert.equal(rushingGroups.length, 3, 'Rushing Beat 1, Ran e Shura devem ser 3 cards separados');
@@ -258,26 +258,26 @@ test('E2E - Agrupamento por Capa: Separação de Sequências vs Fusão de Tradu�
   //    distintos). "Tiny Toon Adventures" sozinho, no acervo real, e o titulo japones do Buster Busts Loose!:
   //    por isso ele nao entra aqui como terceiro jogo.
   const tinyEntries = [
-    { path: 'snes/Tiny Toon Adventures - Buster Busts Loose!.sfc', cover2d_url: sharedTinyCover },
-    { path: 'snes/Tiny Toon Adventures - Wacky Sports Challenge.sfc', cover2d_url: sharedTinyCover },
+    { path: 'snes/Tiny Toon Adventures - Buster Busts Loose!.sfc', link: 'https://dl/jogo', cover2d_url: sharedTinyCover },
+    { path: 'snes/Tiny Toon Adventures - Wacky Sports Challenge.sfc', link: 'https://dl/jogo', cover2d_url: sharedTinyCover },
   ];
   const tinyGroups = processAndGroupEntries(tinyEntries, { id: 'snes', mnemonic: 'snes' });
   assert.equal(tinyGroups.length, 2, 'Buster Busts Loose! e Wacky Sports Challenge devem ser 2 cards separados');
 
   // 4. Street Fighter 2 clássico, Turbo e Alpha NUNCA devem fundir
   const sfEntries = [
-    { path: 'snes/Street Fighter II - The World Warrior.sfc', cover2d_url: 'https://cdn/sf.png' },
-    { path: 'snes/Street Fighter II Turbo.sfc', cover2d_url: 'https://cdn/sf.png' },
-    { path: 'snes/Street Fighter Alpha 2.sfc', cover2d_url: 'https://cdn/sf.png' },
+    { path: 'snes/Street Fighter II - The World Warrior.sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/sf.png' },
+    { path: 'snes/Street Fighter II Turbo.sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/sf.png' },
+    { path: 'snes/Street Fighter Alpha 2.sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/sf.png' },
   ];
   const sfGroups = processAndGroupEntries(sfEntries, { id: 'snes', mnemonic: 'snes' });
   assert.equal(sfGroups.length, 3, 'Street Fighter II, Turbo e Alpha 2 devem ser 3 cards separados');
 
   // 5. Mods de GTA NUNCA devem fundir entre si
   const gtaEntries = [
-    { path: 'ps2/GTA San Andreas (USA).iso', cover2d_url: 'https://cdn/gta.png' },
-    { path: 'ps2/GTA Rio de Janeiro Brasil.iso', cover2d_url: 'https://cdn/gta.png' },
-    { path: 'ps2/GTA V Legacy Edition.iso', cover2d_url: 'https://cdn/gta.png' },
+    { path: 'ps2/GTA San Andreas (USA).iso', link: 'https://dl/jogo', cover2d_url: 'https://cdn/gta.png' },
+    { path: 'ps2/GTA Rio de Janeiro Brasil.iso', link: 'https://dl/jogo', cover2d_url: 'https://cdn/gta.png' },
+    { path: 'ps2/GTA V Legacy Edition.iso', link: 'https://dl/jogo', cover2d_url: 'https://cdn/gta.png' },
   ];
   const gtaGroups = processAndGroupEntries(gtaEntries, { id: 'ps2', mnemonic: 'ps2' });
   assert.equal(gtaGroups.length, 3, 'GTA San Andreas, Rio e V Legacy devem ser 3 cards separados');
@@ -293,8 +293,8 @@ test('E2E - Agrupamento por Capa: Separação de Sequências vs Fusão de Tradu�
 
   // 7. Subtítulo oficial de sequência numerada do MESMO jogo DEVE fundir
   const crash2Entries = [
-    { path: 'ps1/Crash Bandicoot 2 (USA).chd', cover2d_url: sharedCrash2Cover },
-    { path: 'ps1/Crash Bandicoot 2 - Cortex Strikes Back (Brasil).chd', cover2d_url: sharedCrash2Cover },
+    { path: 'ps1/Crash Bandicoot 2 (USA).chd', link: 'https://dl/jogo', cover2d_url: sharedCrash2Cover },
+    { path: 'ps1/Crash Bandicoot 2 - Cortex Strikes Back (Brasil).chd', link: 'https://dl/jogo', cover2d_url: sharedCrash2Cover },
   ];
   const crash2Groups = processAndGroupEntries(crash2Entries, { id: 'ps1', mnemonic: 'psx' });
   assert.equal(crash2Groups.length, 1, 'Crash Bandicoot 2 e Cortex Strikes Back são o mesmo jogo e devem fundir');
@@ -302,8 +302,8 @@ test('E2E - Agrupamento por Capa: Separação de Sequências vs Fusão de Tradu�
 
   // 8. Algarismo romano vs arábico DEVE fundir
   const turricanEntries = [
-    { path: 'snes/Super Turrican 2.sfc', cover2d_url: 'https://cdn/st2.png' },
-    { path: 'snes/Super Turrican II.sfc', cover2d_url: 'https://cdn/st2.png' },
+    { path: 'snes/Super Turrican 2.sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/st2.png' },
+    { path: 'snes/Super Turrican II.sfc', link: 'https://dl/jogo', cover2d_url: 'https://cdn/st2.png' },
   ];
   const turricanGroups = processAndGroupEntries(turricanEntries, { id: 'snes', mnemonic: 'snes' });
   assert.equal(turricanGroups.length, 1, 'Super Turrican 2 e Super Turrican II devem fundir');
@@ -325,8 +325,8 @@ test('E2E - Agrupamento por Capa: Separação de Sequências vs Fusão de Tradu�
 // ============================================================================
 test('E2E - Agrupamento Assíncrono com Fallback Resiliente', async () => {
   const sampleEntries = [
-    { path: 'ps2/God of War (USA).iso', cover2d_url: 'https://cdn/gow.png' },
-    { path: 'ps2/God of War (Brasil).iso', cover2d_url: 'https://cdn/gow.png' },
+    { path: 'ps2/God of War (USA).iso', link: 'https://dl/jogo', cover2d_url: 'https://cdn/gow.png' },
+    { path: 'ps2/God of War (Brasil).iso', link: 'https://dl/jogo', cover2d_url: 'https://cdn/gow.png' },
   ];
 
   // 1. Fallback síncrono padrão quando Worker não está disponível (ex: Node sem mock)
@@ -357,7 +357,7 @@ test('E2E - Agrupamento Assíncrono com Fallback Resiliente', async () => {
                   displayTitle: 'Mock Worker Game',
                   hasCover: true,
                   popularityScore: 100,
-                  versions: [{ path: 'ps2/mock.iso' }],
+                  versions: [{ path: 'ps2/mock.iso', link: 'https://dl/jogo' }],
                   regions: ['USA'],
                   discs: [1],
                 }
@@ -409,8 +409,8 @@ test('catalogWorker - processa mensagem e devolve postMessage com agrupamento', 
     data: {
       id: 999,
       entries: [
-        { path: 'ps2/Crash (USA).iso', cover2d_url: 'https://cdn/crash.png' },
-        { path: 'ps2/Crash (Europe).iso', cover2d_url: 'https://cdn/crash.png' },
+        { path: 'ps2/Crash (USA).iso', link: 'https://dl/jogo', cover2d_url: 'https://cdn/crash.png' },
+        { path: 'ps2/Crash (Europe).iso', link: 'https://dl/jogo', cover2d_url: 'https://cdn/crash.png' },
       ],
       platform: { id: 'ps2', mnemonic: 'ps2' }
     }
