@@ -156,7 +156,7 @@ function MultigamesAndroidDeliveryStep({ hasPs2Access }) {
             <span>BAIXAR RETRO GAME SYSTEM (.APK)</span>
           </a>
           <p className="text-center text-xs text-slate-400">
-            Clássicos e Retrôs (+65 mil jogos) · Versão 64 bits padrão para celulares e tablets Android
+            Clássicos e Retrôs · Versão 64 bits padrão para celulares e tablets Android
           </p>
         </div>
 
