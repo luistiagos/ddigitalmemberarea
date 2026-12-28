@@ -4,8 +4,8 @@ import './setup/dom.js';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
-import { Link, MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
+import { Link, MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { act, render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import api from '../services/api.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
@@ -25,13 +25,16 @@ const erroTimeout = () => Object.assign(new Error('timeout of 5000ms exceeded'),
 
 let ultimaRota = null;
 let rotas = [];
+let navegar = null;
 function Rota() {
   const loc = useLocation();
+  navegar = useNavigate();
   ultimaRota = `${loc.pathname}${loc.search}`;
   if (rotas.at(-1) !== ultimaRota) rotas.push(ultimaRota);
   return null;
 }
 const passouPeloLogin = () => rotas.some((r) => r.startsWith('/login'));
+const voltarNoNavegador = () => act(async () => { navegar(-1); });
 const passouPeloSeletor = () => rotas.some((r) => r.startsWith('/selecionar-loja'));
 
 function limpar(t) {
@@ -516,4 +519,121 @@ test('escolha_de_outra_conta_nao_vale_na_visita', async (t) => {
   renderApp('/area-cliente?store_id=600006');
   await screen.findByText('Loja 600004');
   assert.deepEqual(fake.catalogos(), []);
+});
+
+// ---- T4: botão "Trocar de loja" --------------------------------------------------------------
+
+const BOTAO = { ptbr: 'Trocar de loja', en: 'Switch store', es: 'Cambiar de tienda' };
+
+test('area_com_varias_lojas_mostra_botao_trocar_de_loja', async (t) => {
+  for (const [lang, rotulo] of Object.entries(BOTAO)) {
+    await t.test(lang, async (t2) => {
+      limpar(t2);
+      localStorage.setItem('preferred_lang', lang);
+      sessao(600004);
+      apiFalsa({ lojas: [600004, 600006] });
+      await escolherNoSeletor(600006, '/area-cliente?store_id=600004');
+      assert.ok(screen.getByRole('button', { name: rotulo }));
+    });
+  }
+});
+
+test('area_sem_varias_lojas_nao_mostra_botao', async (t) => {
+  for (const [caso, lojas] of [['uma loja', [600004]], ['nenhuma loja', []], ['consulta falhou', erroHttp(500)]]) {
+    await t.test(caso, async (t2) => {
+      limpar(t2);
+      sessao(600004);
+      apiFalsa({ lojas });
+      renderApp('/area-cliente?store_id=600004');
+      await areaDaLoja(600004);
+      // Compara a contagem, não o elemento: falhar imprimindo o nó do DOM trava o runner.
+      assert.equal(screen.queryAllByRole('button', { name: BOTAO.ptbr }).length, 0);
+    });
+  }
+});
+
+/** Área da 600004 -> botão -> seletor -> área da 600006, como o cliente faz. */
+async function trocarPeloBotao() {
+  sessao(600004);
+  const fake = apiFalsa({ lojas: [600004, 600006] });
+  await escolherNoSeletor(600004, '/area-cliente?store_id=600004');
+  fireEvent.click(screen.getByRole('button', { name: BOTAO.ptbr }));
+  fireEvent.click(await screen.findByText('Loja 600006'));
+  await areaDaLoja(600006);
+  return fake;
+}
+
+test('botao_trocar_de_loja_leva_ao_seletor_e_abre_a_escolhida', async (t) => {
+  limpar(t);
+  await trocarPeloBotao();
+  assert.deepEqual(rotas, [
+    '/area-cliente?store_id=600004', '/selecionar-loja',
+    '/area-cliente?store_id=600004', '/selecionar-loja',
+    '/area-cliente?store_id=600006',
+  ]);
+  assert.equal(localStorage.getItem('authToken'), tokenDaLoja(600006));
+});
+
+test('desistir_da_troca_volta_a_area_sem_perguntar', async (t) => {
+  limpar(t);
+  sessao(600004);
+  apiFalsa({ lojas: [600004, 600006] });
+  await escolherNoSeletor(600004, '/area-cliente?store_id=600004');
+  fireEvent.click(screen.getByRole('button', { name: BOTAO.ptbr }));
+  await screen.findByText('Loja 600006');
+  await voltarNoNavegador();
+  await areaDaLoja(600004);
+  assert.equal(ultimaRota, '/area-cliente?store_id=600004');
+});
+
+test('voltar_depois_de_trocar_abre_a_loja_anterior_sem_senha', async (t) => {
+  limpar(t);
+  const fake = await trocarPeloBotao();
+  await voltarNoNavegador();
+  await screen.findByText('Loja 600004');
+  await voltarNoNavegador();
+
+  await areaDaLoja(600004);
+  assert.equal(ultimaRota, '/area-cliente?store_id=600004');
+  assert.equal(passouPeloLogin(), false);
+  assert.deepEqual(fake.de('/auth/refresh').at(-1).body, { store_id: 600004 });
+  assert.equal(localStorage.getItem('storeId'), '600004');
+  assert.equal(fake.de('/area-cliente/access').at(-1).token, tokenDaLoja(600004));
+});
+
+test('aba_com_escolha_recarrega_sem_senha_depois_de_troca_em_outra_aba', async (t) => {
+  limpar(t);
+  sessao(600006);
+  apiFalsa({ lojas: [600004, 600006] });
+  const app = await escolherNoSeletor(600004, '/area-cliente?store_id=600006');
+  app.unmount();
+  rotas = [];
+
+  // Outra aba trocou para a 600006: muda o localStorage, não o sessionStorage desta.
+  sessao(600006);
+  renderApp('/area-cliente?store_id=600004');
+  await areaDaLoja(600004);
+  assert.deepEqual(rotas, ['/area-cliente?store_id=600004']);
+  assert.equal(localStorage.getItem('storeId'), '600004');
+});
+
+test('sem_escolha_na_visita_outra_loja_na_url_ainda_pede_senha', async (t) => {
+  await t.test('área sem escolha na visita', async (t2) => {
+    limpar(t2);
+    sessao(600006);
+    apiFalsa({ lojas: [600004, 600006] });
+    renderApp('/area-cliente?store_id=600004');
+    await screen.findByText(/TELA DE LOGIN/);
+    assert.equal(localStorage.getItem('authToken'), null);
+  });
+  await t.test('outra rota, mesmo com escolha na visita', async (t2) => {
+    limpar(t2);
+    sessao(600006);
+    apiFalsa({ lojas: [600004, 600006] });
+    const app = await escolherNoSeletor(600006);
+    app.unmount();
+    renderApp('/selecionar-loja?store_id=600004');
+    await screen.findByText(/TELA DE LOGIN/);
+    assert.equal(localStorage.getItem('authToken'), null);
+  });
 });

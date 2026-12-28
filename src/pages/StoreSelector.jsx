@@ -86,7 +86,7 @@ export function StoreSelector() {
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-white font-semibold truncate group-hover:text-green-400 transition-colors">
+              <p className="text-white font-semibold break-words group-hover:text-green-400 transition-colors">
                 {store.name}
               </p>
               <p className="text-gray-400 text-sm">{t.storeHash}{store.id}</p>

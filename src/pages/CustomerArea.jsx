@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Package, Gamepad2, Sparkles, Unlock, Trophy, Tag } from 'lucide-react';
+import { Package, Gamepad2, Sparkles, Store, Unlock, Trophy, Tag } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ProductCard } from '@/components/ProductCard';
 import ProductPreviewModal from '@/components/ProductPreviewModal';
@@ -77,7 +77,7 @@ export function CustomerArea(props) {
         if (cancelado) return;
       }
 
-      setEntrada({ loja });
+      setEntrada({ loja, podeTrocarDeLoja: lojasAtuais !== null && lojasAtuais.length > 1 });
       if (acao === 'trocar') {
         setSearchParams((atuais) => {
           const novos = new URLSearchParams(atuais);
@@ -100,10 +100,13 @@ export function CustomerArea(props) {
       </div>
     );
   }
-  return <CustomerAreaContent {...props} storeId={entrada.loja} />;
+  return (
+    <CustomerAreaContent {...props} storeId={entrada.loja} podeTrocarDeLoja={entrada.podeTrocarDeLoja} />
+  );
 }
 
-function CustomerAreaContent({ storeId: effectiveStoreId, onRedirect, promoDelayMs = 5000 }) {
+function CustomerAreaContent({ storeId: effectiveStoreId, podeTrocarDeLoja, onRedirect, promoDelayMs = 5000 }) {
+  const navigate = useNavigate();
   const { lang, t } = useLang();
   const user = getStoredUser();
   const { products, loading, error, refetch } = useProducts(user?.email, effectiveStoreId);
@@ -326,11 +329,19 @@ function CustomerAreaContent({ storeId: effectiveStoreId, onRedirect, promoDelay
             </h1>
             <p className="mt-1 text-sm text-gray-400">{t.productsTagline}</p>
           </div>
-          {isAutoRefreshing && (
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 animate-pulse">
-              {t.updatingProducts}
-            </div>
-          )}
+          <div className="flex items-center gap-3 flex-wrap">
+            {isAutoRefreshing && (
+              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/35 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-300 animate-pulse">
+                {t.updatingProducts}
+              </div>
+            )}
+            {podeTrocarDeLoja && (
+              <Button variant="ghost" onClick={() => navigate('/selecionar-loja')} className="px-4 py-2">
+                <Store className="h-4 w-4 text-cyan-300" />
+                {t.changeStoreBtn}
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Barra de progresso da biblioteca */}

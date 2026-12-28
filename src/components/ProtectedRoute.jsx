@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { isAuthenticated, clearAuth, getStoredUser, getPersistedStoreId, buildLoginRedirect, isSameStoredAccount } from '@/utils/auth';
+import { isAuthenticated, clearAuth, getStoredUser, getPersistedStoreId, buildLoginRedirect, isSameStoredAccount, lojaJaEscolhidaNaVisita } from '@/utils/auth';
 import { lerAtivacaoPendente } from '@/utils/ativacao';
 
 export { buildLoginRedirect };
@@ -11,6 +11,9 @@ export { buildLoginRedirect };
  * 1. Não autenticado → /login preservando query params (store_id segue junto) e caminho de retorno (redirect).
  * 2. Autenticado + URL tem store_id diferente do JWT → logout + /login?store_id=&redirect=
  *    (cada loja é independente — sem reuso de sessão entre lojas)
+ *    Exceção: /area-cliente depois de o cliente escolher a loja nesta visita. O "voltar" do
+ *    navegador e uma segunda aba trazem o endereço da loja anterior, que também é dele; o portão
+ *    da CustomerArea confere a concessão no servidor e renova a sessão.
  * 2b. Autenticado + URL tem `email` de OUTRA conta → logout + /login?email=&store_id=
  *    (o link pós-compra diz de quem é a compra; a sessão salva pode ser de outra pessoa)
  * 3. Autenticado + código de ativação do app pendente → /ativar?code=
@@ -44,7 +47,8 @@ export function ProtectedRoute({ children }) {
   const sessionStoreId = user?.storeId ?? null;
 
   // Logout when URL requests a different store than the active session.
-  if (urlStoreId != null && sessionStoreId != null && sessionStoreId !== urlStoreId) {
+  const portaoDecide = location.pathname === '/area-cliente' && lojaJaEscolhidaNaVisita();
+  if (urlStoreId != null && sessionStoreId != null && sessionStoreId !== urlStoreId && !portaoDecide) {
     clearAuth();
     return <Navigate to={buildLoginRedirect(location)} replace />;
   }

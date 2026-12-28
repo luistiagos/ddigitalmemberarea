@@ -175,6 +175,7 @@ export const TRANSLATIONS = {
     unlockSpecial: "Desbloqueie por uma oferta especial",
 
     // ── StoreSelector ─────────────────────────────────────────────────────────
+    changeStoreBtn: "Trocar de loja",
     selectStoreTitle: "Selecione sua loja",
     selectStoreSubtitle: "Você tem acesso a múltiplas lojas. Escolha qual deseja acessar.",
     loadingStores: "Carregando suas lojas...",
@@ -489,6 +490,7 @@ export const TRANSLATIONS = {
     unlockSpecial: "Unlock with a special offer",
 
     // ── StoreSelector ─────────────────────────────────────────────────────────
+    changeStoreBtn: "Switch store",
     selectStoreTitle: "Select your store",
     selectStoreSubtitle: "You have access to multiple stores. Choose which one to access.",
     loadingStores: "Loading your stores...",
@@ -803,6 +805,7 @@ export const TRANSLATIONS = {
     unlockSpecial: "Desbloquea con una oferta especial",
 
     // ── StoreSelector ─────────────────────────────────────────────────────────
+    changeStoreBtn: "Cambiar de tienda",
     selectStoreTitle: "Selecciona tu tienda",
     selectStoreSubtitle: "Tienes acceso a varias tiendas. Elige a cuál deseas acceder.",
     loadingStores: "Cargando tus tiendas...",
