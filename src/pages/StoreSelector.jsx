@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Gamepad2, Store } from 'lucide-react';
 import { AuthLayout } from '@/components/layout/AuthLayout';
@@ -6,7 +6,8 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { Alert } from '@/components/ui/Alert';
 import { useLang } from '@/hooks/useLang';
 import api from '@/services/api';
-import { persistStoreId } from '@/utils/auth';
+import { marcarLojaEscolhidaNaVisita } from '@/utils/auth';
+import { entrarNaLoja } from '@/utils/lojaDaEntrada';
 
 export function StoreSelector() {
   const navigate = useNavigate();
@@ -14,13 +15,26 @@ export function StoreSelector() {
   const [stores, setStores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const montado = useRef(false);
+
+  useEffect(() => {
+    montado.current = true;
+    return () => { montado.current = false; };
+  }, []);
+
+  const abrirLoja = async (storeId, opcoes) => {
+    await entrarNaLoja(storeId);
+    // O cliente voltou enquanto a sessão era renovada: não o arranca de onde está.
+    if (!montado.current) return;
+    const langParam = lang !== 'ptbr' ? `&lang=${lang}` : '';
+    navigate(`/area-cliente?store_id=${storeId}${langParam}`, opcoes);
+  };
 
   useEffect(() => {
     api.get('/user/stores')
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (data.length === 1) {
-          persistStoreId(data[0].id);
-          navigate(`/area-cliente?store_id=${data[0].id}`, { replace: true });
+          await abrirLoja(data[0].id, { replace: true });
           return;
         }
         setStores(data);
@@ -31,9 +45,9 @@ export function StoreSelector() {
   }, [navigate]);
 
   const handleSelect = (storeId) => {
-    persistStoreId(storeId);
-    const langParam = lang !== 'ptbr' ? `&lang=${lang}` : '';
-    navigate(`/area-cliente?store_id=${storeId}${langParam}`);
+    setLoading(true);
+    marcarLojaEscolhidaNaVisita();
+    abrirLoja(storeId);
   };
 
   if (loading) {

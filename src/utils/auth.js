@@ -7,6 +7,7 @@ const USER_EMAIL_KEY = 'userEmail';
 const USER_ID_KEY = 'userId';
 const TOKEN_KEY = 'authToken';
 const STORE_ID_KEY = 'storeId';
+const VISITA_KEY = 'lojaEscolhidaNaVisita';
 
 /**
  * Lê os dados do usuário armazenados no localStorage.
@@ -70,6 +71,7 @@ export function clearAuth() {
   localStorage.removeItem(TOKEN_KEY);
   // STORE_ID_KEY é preservado intencionalmente
   sessionStorage.removeItem('promoModalShownThisSession');
+  sessionStorage.removeItem(VISITA_KEY);
 }
 
 /**
@@ -114,6 +116,20 @@ export function isSameStoredAccount(email) {
   const guardado = localStorage.getItem(USER_EMAIL_KEY);
   if (!guardado || !email) return false;
   return guardado.trim().toLowerCase() === String(email).trim().toLowerCase();
+}
+
+/**
+ * O cliente escolheu a loja na tela de seleção: não perguntar de novo nesta visita.
+ * Visita = esta aba, até fechar ou sair da conta (por isso `sessionStorage` + `clearAuth`).
+ * Guarda o e-mail porque a mesma aba pode passar a outra conta sem passar pelo `clearAuth` dela
+ * (login feito em outra aba).
+ */
+export function marcarLojaEscolhidaNaVisita() {
+  sessionStorage.setItem(VISITA_KEY, localStorage.getItem(USER_EMAIL_KEY) || '');
+}
+
+export function lojaJaEscolhidaNaVisita() {
+  return isSameStoredAccount(sessionStorage.getItem(VISITA_KEY));
 }
 
 /**

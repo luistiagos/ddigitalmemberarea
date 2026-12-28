@@ -4,6 +4,7 @@
  * docs/modules/area-membros/changes/2026-12-17-revalidacao-da-loja-na-entrada-da-area/design.md
  */
 import api from '@/services/api';
+import { getStoredUser, isSameStoredAccount, persistStoreId, storeUser } from '@/utils/auth';
 
 const PRAZO_MS = 5000;
 
@@ -36,4 +37,23 @@ export function resolverLojaDaEntrada(lojaPedida, lojasAtuais, { perguntar = fal
   }
   if (temConcessao && !perguntar) return { acao: 'manter', loja: Number(lojaPedida) };
   return { acao: 'selecionar', loja: null };
+}
+
+/**
+ * Passa a sessão para `loja`: grava no navegador (na hora, antes de qualquer navegação, senão o
+ * `ProtectedRoute` lê a troca como sessão de outra loja) e renova o JWT, que é de onde o registro
+ * de acesso tira a loja. Nunca lança: sem renovar, o catálogo ainda vem pela loja da URL.
+ */
+export async function entrarNaLoja(loja) {
+  persistStoreId(loja);
+  const user = getStoredUser();
+  try {
+    const { data } = await api.post('/auth/refresh', { store_id: loja }, { timeout: PRAZO_MS });
+    // Saiu ou trocou de conta enquanto a resposta vinha: gravar o token ressuscitaria a sessão.
+    if (data?.token && isSameStoredAccount(user?.email)) {
+      storeUser({ ...user, storeId: loja }, data.token);
+    }
+  } catch {
+    // O token antigo continua valendo.
+  }
 }

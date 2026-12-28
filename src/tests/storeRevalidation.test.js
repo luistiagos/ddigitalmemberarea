@@ -8,7 +8,9 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import api from '../services/api.js';
 import { useAuth } from '../hooks/useAuth.js';
-import { consultarLojasAtuais, resolverLojaDaEntrada } from '../utils/lojaDaEntrada.js';
+import { StoreSelector } from '../pages/StoreSelector.jsx';
+import { clearAuth, lojaJaEscolhidaNaVisita, storeUser } from '../utils/auth.js';
+import { consultarLojasAtuais, entrarNaLoja, resolverLojaDaEntrada } from '../utils/lojaDaEntrada.js';
 
 const EMAIL = 'cliente@teste.com';
 
@@ -42,6 +44,36 @@ function respostaDeLojas(lojas) {
   if (lojas instanceof Error) throw lojas;
   if (!Array.isArray(lojas)) return { data: lojas };
   return { data: lojas.map((id) => ({ id, name: `Loja ${id}`, url_thumb: null })) };
+}
+
+/**
+ * API falsa que registra as chamadas em ordem. O catálogo devolve um produto com o nome da loja
+ * pedida, para a tela dizer de qual loja é. `lojas` e `refresh` podem mudar no meio do teste.
+ */
+function apiFalsa({ lojas, refresh = null }) {
+  const fake = { lojas, refresh, chamadas: [] };
+  mock.method(api, 'get', async (url, opcoes) => {
+    fake.chamadas.push({ url, opcoes });
+    if (url === '/user/stores') return respostaDeLojas(await fake.lojas);
+    if (url.startsWith('/list_store_catalog')) {
+      const loja = new URLSearchParams(url.split('?')[1]).get('storeid');
+      return { data: [{ productid: 1, title: `Produto da ${loja}`, owned: true, deliverlink: '/access/ps2', currency: 'BRL' }] };
+    }
+    return { data: {} };
+  });
+  mock.method(api, 'post', async (url, body, opcoes) => {
+    fake.chamadas.push({ url, body, opcoes });
+    if (url !== '/auth/refresh') return { data: { ok: true } };
+    if (fake.refresh instanceof Error) throw fake.refresh;
+    return { data: { token: tokenDaLoja(body.store_id), store_id: body.store_id } };
+  });
+  fake.de = (prefixo) => fake.chamadas.filter((c) => c.url.startsWith(prefixo));
+  fake.catalogos = () => fake.de('/list_store_catalog').map((c) => new URLSearchParams(c.url.split('?')[1]).get('storeid'));
+  return fake;
+}
+
+function sessao(loja, email = EMAIL) {
+  storeUser({ id: 7, email, storeId: loja }, tokenDaLoja(loja));
 }
 
 // ---- T1: login e a regra compartilhada -------------------------------------------------------
@@ -122,4 +154,78 @@ test('consultar_lojas_atuais_falhas_devolvem_null', async (t) => {
   resposta = { data: [{ id: '600004' }, { id: 600006 }] };
   assert.deepEqual(await consultarLojasAtuais(), [600004, 600006]);
   assert.deepEqual(get.mock.calls.at(-1).arguments, ['/user/stores', { timeout: 5000 }]);
+});
+
+// ---- T2: tela de seleção ---------------------------------------------------------------------
+
+function renderSeletor() {
+  return render(
+    h(MemoryRouter, { initialEntries: ['/selecionar-loja'] },
+      h(Rota),
+      h(Routes, null,
+        h(Route, { path: '/selecionar-loja', element: h(StoreSelector) }),
+        h(Route, { path: '*', element: h('div', null, 'DESTINO') }),
+      ),
+    ),
+  );
+}
+
+test('seletor_escolha_renova_sessao_para_a_loja', async (t) => {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas: [600004, 600006] });
+  renderSeletor();
+  fireEvent.click(await screen.findByText('Loja 600006'));
+
+  await waitFor(() => assert.ok(screen.getByText('DESTINO')));
+  assert.equal(ultimaRota, '/area-cliente?store_id=600006');
+  assert.deepEqual(fake.de('/auth/refresh').map((c) => c.body), [{ store_id: 600006 }]);
+  assert.equal(localStorage.getItem('storeId'), '600006');
+  assert.equal(localStorage.getItem('authToken'), tokenDaLoja(600006));
+  assert.equal(lojaJaEscolhidaNaVisita(), true);
+});
+
+test('seletor_loja_unica_renova_sessao_para_a_loja', async (t) => {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas: [600004] });
+  renderSeletor();
+
+  await waitFor(() => assert.ok(screen.getByText('DESTINO')));
+  assert.equal(ultimaRota, '/area-cliente?store_id=600004');
+  assert.deepEqual(fake.de('/auth/refresh').map((c) => c.body), [{ store_id: 600004 }]);
+  assert.equal(localStorage.getItem('authToken'), tokenDaLoja(600004));
+  // O cliente não viu a tela: se ganhar outra loja nesta visita, a área ainda pergunta.
+  assert.equal(lojaJaEscolhidaNaVisita(), false);
+});
+
+test('seletor_falha_da_renovacao_abre_a_loja_escolhida', async (t) => {
+  limpar(t);
+  sessao(600007);
+  apiFalsa({ lojas: [600004, 600006], refresh: erroHttp(403) });
+  renderSeletor();
+  fireEvent.click(await screen.findByText('Loja 600006'));
+
+  await waitFor(() => assert.ok(screen.getByText('DESTINO')));
+  assert.equal(ultimaRota, '/area-cliente?store_id=600006');
+  assert.equal(localStorage.getItem('storeId'), '600006');
+  assert.equal(localStorage.getItem('authToken'), tokenDaLoja(600007));
+});
+
+test('entrar_na_loja_tem_prazo_e_nao_ressuscita_sessao', async (t) => {
+  limpar(t);
+  sessao(600007);
+  let responder;
+  const post = mock.method(api, 'post', () => new Promise((resolve) => { responder = resolve; }));
+
+  const entrando = entrarNaLoja(600004);
+  assert.deepEqual(post.mock.calls[0].arguments, ['/auth/refresh', { store_id: 600004 }, { timeout: 5000 }]);
+  // A loja já está gravada antes da resposta: é o que impede a regra 2 do ProtectedRoute de agir.
+  assert.equal(localStorage.getItem('storeId'), '600004');
+
+  clearAuth();
+  responder({ data: { token: tokenDaLoja(600004), store_id: 600004 } });
+  await entrando;
+  assert.equal(localStorage.getItem('authToken'), null);
+  assert.equal(localStorage.getItem('userEmail'), null);
 });
