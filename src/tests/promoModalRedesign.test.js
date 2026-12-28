@@ -231,6 +231,7 @@ test('cancela_timer_5s_ao_clicar_acessar_ou_abrir_outro_modal', async (t) => {
   render(h(MemoryRouter, { initialEntries: ['/area-cliente?store_id=600004'] }, h(CustomerArea)));
   await waitFor(() => {
     assert.ok(screen.getByTestId('vip-promo-banner'));
+    assert.equal(timerSpy2.scheduled.length, 1);
   });
   fireEvent.click(screen.getAllByRole('button', { name: /Detalhes/i })[0]);
   assert.equal(timerSpy2.scheduled[0].cancelled, true);

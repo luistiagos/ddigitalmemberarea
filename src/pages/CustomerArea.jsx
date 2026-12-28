@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Package, Gamepad2, Sparkles, Unlock, Trophy, Tag } from 'lucide-react';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ProductCard } from '@/components/ProductCard';
@@ -10,7 +10,8 @@ import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { useProducts } from '@/hooks/useProducts';
 import { useLang } from '@/hooks/useLang';
-import { getStoredUser, storeUser, persistStoreId } from '@/utils/auth';
+import { getStoredUser, lojaJaEscolhidaNaVisita, persistStoreId } from '@/utils/auth';
+import { consultarLojasAtuais, entrarNaLoja, resolverLojaDaEntrada } from '@/utils/lojaDaEntrada';
 import {
   calculateComboSummary,
   formatCurrency,
@@ -38,19 +39,73 @@ function EmptyState({ t }) {
   );
 }
 
-export function CustomerArea({ onRedirect, promoDelayMs = 5000 } = {}) {
-  const [searchParams] = useSearchParams();
-  const { lang, t } = useLang();
-  const rawStoreId = searchParams.get('store_id') || searchParams.get('storeid');
-  const urlStoreId = rawStoreId ? Number(rawStoreId) : null;
+/**
+ * Portão da área: decide a loja pela concessão atual ANTES de montar o corpo, de onde saem todos os
+ * pedidos da loja (catálogo, oferta, registro de acesso). Conta com mais de uma loja passa pela tela
+ * de seleção uma vez por visita. O "carregando" não usa o AppLayout: a Navbar mostraria o nome da
+ * loja obsoleta.
+ * docs/modules/area-membros/changes/2026-12-17-revalidacao-da-loja-na-entrada-da-area/design.md
+ */
+export function CustomerArea(props) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { t } = useLang();
+  const lojaDaUrl = Number(searchParams.get('store_id') || searchParams.get('storeid')) || null;
+  const lojaPedida = lojaDaUrl ?? getStoredUser()?.storeId ?? null;
+  const [entrada, setEntrada] = useState(null);
+  const decidida = entrada !== null && entrada.loja === lojaPedida;
 
-  // Persist store_id from URL immediately — fix for cross-store leakage.
   useEffect(() => {
-    if (urlStoreId != null) persistStoreId(urlStoreId);
-  }, [urlStoreId]);
+    if (decidida) return undefined;
+    let cancelado = false;
 
+    const decidir = async () => {
+      const lojasAtuais = await consultarLojasAtuais();
+      if (cancelado) return;
+      const { acao, loja } = resolverLojaDaEntrada(lojaPedida, lojasAtuais, {
+        perguntar: !lojaJaEscolhidaNaVisita(),
+      });
+
+      if (acao === 'selecionar') {
+        navigate('/selecionar-loja', { replace: true });
+        return;
+      }
+      if (acao === 'desconhecida' || acao === 'sem_loja') {
+        persistStoreId(loja);
+      } else if (acao === 'trocar' || loja !== getStoredUser()?.storeId) {
+        await entrarNaLoja(loja);
+        if (cancelado) return;
+      }
+
+      setEntrada({ loja });
+      if (acao === 'trocar') {
+        setSearchParams((atuais) => {
+          const novos = new URLSearchParams(atuais);
+          novos.delete('storeid');
+          novos.set('store_id', String(loja));
+          return novos;
+        }, { replace: true });
+      }
+    };
+
+    decidir();
+    return () => { cancelado = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lojaPedida, decidida]);
+
+  if (!decidida) {
+    return (
+      <div className="min-h-screen bg-[#0f172a] flex items-center justify-center">
+        <LoadingSpinner message={t.loadingProducts} />
+      </div>
+    );
+  }
+  return <CustomerAreaContent {...props} storeId={entrada.loja} />;
+}
+
+function CustomerAreaContent({ storeId: effectiveStoreId, onRedirect, promoDelayMs = 5000 }) {
+  const { lang, t } = useLang();
   const user = getStoredUser();
-  const effectiveStoreId = urlStoreId ?? user?.storeId ?? null;
   const { products, loading, error, refetch } = useProducts(user?.email, effectiveStoreId);
 
   const [promoData, setPromoData] = useState(null);
@@ -72,19 +127,6 @@ export function CustomerArea({ onRedirect, promoDelayMs = 5000 } = {}) {
       clearTimeout(promoTimerRef.current);
       promoTimerRef.current = null;
     }
-  }, []);
-
-  useEffect(() => {
-    if (user?.storeId) return;
-    api.post('/auth/refresh')
-      .then(({ data }) => {
-        if (data.store_id) {
-          storeUser({ email: user.email, id: user.id, storeId: data.store_id }, data.token);
-          window.location.reload();
-        }
-      })
-      .catch(() => {/* silencioso */});
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const triggerAutoRefresh = useCallback(() => {

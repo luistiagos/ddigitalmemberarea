@@ -4,10 +4,12 @@ import './setup/dom.js';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import api from '../services/api.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
+import { CustomerArea } from '../pages/CustomerArea.jsx';
 import { StoreSelector } from '../pages/StoreSelector.jsx';
 import { clearAuth, lojaJaEscolhidaNaVisita, storeUser } from '../utils/auth.js';
 import { consultarLojasAtuais, entrarNaLoja, resolverLojaDaEntrada } from '../utils/lojaDaEntrada.js';
@@ -22,11 +24,15 @@ const erroHttp = (status) => Object.assign(new Error(`HTTP ${status}`), { respon
 const erroTimeout = () => Object.assign(new Error('timeout of 5000ms exceeded'), { code: 'ECONNABORTED' });
 
 let ultimaRota = null;
+let rotas = [];
 function Rota() {
   const loc = useLocation();
   ultimaRota = `${loc.pathname}${loc.search}`;
+  if (rotas.at(-1) !== ultimaRota) rotas.push(ultimaRota);
   return null;
 }
+const passouPeloLogin = () => rotas.some((r) => r.startsWith('/login'));
+const passouPeloSeletor = () => rotas.some((r) => r.startsWith('/selecionar-loja'));
 
 function limpar(t) {
   localStorage.setItem('preferred_lang', 'ptbr');
@@ -36,6 +42,7 @@ function limpar(t) {
     sessionStorage.clear();
     mock.restoreAll();
     ultimaRota = null;
+    rotas = [];
   });
 }
 
@@ -50,8 +57,8 @@ function respostaDeLojas(lojas) {
  * API falsa que registra as chamadas em ordem. O catálogo devolve um produto com o nome da loja
  * pedida, para a tela dizer de qual loja é. `lojas` e `refresh` podem mudar no meio do teste.
  */
-function apiFalsa({ lojas, refresh = null }) {
-  const fake = { lojas, refresh, chamadas: [] };
+function apiFalsa({ lojas, refresh = null, lojaDoLogin = 600004 }) {
+  const fake = { lojas, refresh, lojaDoLogin, chamadas: [] };
   mock.method(api, 'get', async (url, opcoes) => {
     fake.chamadas.push({ url, opcoes });
     if (url === '/user/stores') return respostaDeLojas(await fake.lojas);
@@ -62,8 +69,13 @@ function apiFalsa({ lojas, refresh = null }) {
     return { data: {} };
   });
   mock.method(api, 'post', async (url, body, opcoes) => {
-    fake.chamadas.push({ url, body, opcoes });
+    // O token no momento da chamada: o interceptor real do axios o lê do localStorage.
+    fake.chamadas.push({ url, body, opcoes, token: localStorage.getItem('authToken') });
+    if (url === '/auth/login') {
+      return { data: { success: true, token: tokenDaLoja(fake.lojaDoLogin), user: { id: 7, email: body.email, storeId: fake.lojaDoLogin } } };
+    }
     if (url !== '/auth/refresh') return { data: { ok: true } };
+    await new Promise((resolve) => { setTimeout(resolve, 20); });
     if (fake.refresh instanceof Error) throw fake.refresh;
     return { data: { token: tokenDaLoja(body.store_id), store_id: body.store_id } };
   });
@@ -228,4 +240,280 @@ test('entrar_na_loja_tem_prazo_e_nao_ressuscita_sessao', async (t) => {
   await entrando;
   assert.equal(localStorage.getItem('authToken'), null);
   assert.equal(localStorage.getItem('userEmail'), null);
+});
+
+// ---- T3: portão da área ----------------------------------------------------------------------
+
+/** O app como no App.jsx, só com as rotas desta change. Desmontar e chamar de novo = recarregar. */
+function renderApp(endereco) {
+  return render(
+    h(MemoryRouter, { initialEntries: [endereco] },
+      h(Rota),
+      h(Routes, null,
+        h(Route, { path: '/area-cliente', element: h(ProtectedRoute, null, h(CustomerArea)) }),
+        h(Route, { path: '/selecionar-loja', element: h(ProtectedRoute, null, h(StoreSelector)) }),
+        h(Route, { path: '/access/ps2', element: h(Link, { to: '/area-cliente' }, 'VOLTAR DO PRODUTO') }),
+        h(Route, { path: '/login', element: h('div', null, 'TELA DE LOGIN', h(FormLogin)) }),
+      ),
+    ),
+  );
+}
+
+const areaDaLoja = (loja) => screen.findAllByText(`Produto da ${loja}`);
+
+/** Abre o app, escolhe a loja na tela de seleção real e espera a área dela. */
+async function escolherNoSeletor(loja, endereco = '/selecionar-loja') {
+  const app = renderApp(endereco);
+  fireEvent.click(await screen.findByText(`Loja ${loja}`));
+  await areaDaLoja(loja);
+  return app;
+}
+
+test('area_loja_unica_pedida_segue_direto', async (t) => {
+  limpar(t);
+  sessao(600004);
+  const fake = apiFalsa({ lojas: [600004] });
+  renderApp('/area-cliente?store_id=600004');
+
+  await areaDaLoja(600004);
+  assert.deepEqual(fake.catalogos(), ['600004']);
+  assert.equal(fake.de('/auth/refresh').length, 0);
+  assert.deepEqual(rotas, ['/area-cliente?store_id=600004']);
+});
+
+test('area_loja_obsoleta_com_uma_loja_atual_troca_direto', async (t) => {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas: [600004] });
+  renderApp('/area-cliente?store_id=600007');
+
+  await areaDaLoja(600004);
+  assert.deepEqual(fake.catalogos(), ['600004']);
+  assert.equal(passouPeloSeletor(), false);
+  assert.equal(passouPeloLogin(), false);
+});
+
+test('area_troca_grava_loja_no_navegador_e_na_url', async (t) => {
+  for (const [endereco, destino] of [
+    ['/area-cliente?store_id=600007', '/area-cliente?store_id=600004'],
+    ['/area-cliente?storeid=600007&lang=ptbr', '/area-cliente?lang=ptbr&store_id=600004'],
+    ['/area-cliente', '/area-cliente?store_id=600004'],
+  ]) {
+    await t.test(endereco, async (t2) => {
+      limpar(t2);
+      sessao(600007);
+      apiFalsa({ lojas: [600004] });
+      renderApp(endereco);
+
+      await areaDaLoja(600004);
+      await waitFor(() => assert.equal(ultimaRota, destino));
+      assert.equal(localStorage.getItem('storeId'), '600004');
+      // Gravar depois de navegar acionaria a regra 2 do ProtectedRoute e pediria a senha.
+      assert.equal(passouPeloLogin(), false);
+    });
+  }
+});
+
+test('area_troca_renova_sessao_para_a_loja_atual', async (t) => {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas: [600004] });
+  renderApp('/area-cliente?store_id=600007');
+
+  await areaDaLoja(600004);
+  assert.deepEqual(fake.de('/auth/refresh').map((c) => c.body), [{ store_id: 600004 }]);
+  assert.equal(localStorage.getItem('authToken'), tokenDaLoja(600004));
+});
+
+test('area_loja_obsoleta_com_varias_lojas_vai_ao_seletor', async (t) => {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas: [600004, 600006, 600007] });
+  const app = await escolherNoSeletor(600007);
+  app.unmount();
+  fake.chamadas.length = 0;
+
+  // Já escolheu nesta visita, mas a loja aberta perdeu a concessão no admin.
+  fake.lojas = [600004, 600006];
+  renderApp('/area-cliente?store_id=600007');
+  await screen.findByText('Loja 600006');
+  assert.ok(screen.getByText('Loja 600004'));
+  assert.equal(ultimaRota, '/selecionar-loja');
+  assert.deepEqual(fake.catalogos(), []);
+});
+
+test('area_sem_loja_atual_mantem_vitrine_pedida', async (t) => {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas: [] });
+  renderApp('/area-cliente?store_id=600007');
+
+  await areaDaLoja(600007);
+  assert.deepEqual(fake.catalogos(), ['600007']);
+  assert.equal(fake.de('/auth/refresh').length, 0);
+  assert.equal(passouPeloSeletor(), false);
+});
+
+async function falhaMantemLojaPedida(t, lojas) {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas });
+  renderApp('/area-cliente?store_id=600007');
+
+  await areaDaLoja(600007);
+  assert.deepEqual(fake.catalogos(), ['600007']);
+  assert.equal(passouPeloSeletor(), false);
+  assert.equal(passouPeloLogin(), false);
+  return fake;
+}
+
+test('area_falha_da_consulta_mantem_loja_pedida', async (t) => {
+  await falhaMantemLojaPedida(t, erroHttp(500));
+});
+
+test('area_resposta_invalida_mantem_loja_pedida', async (t) => {
+  await falhaMantemLojaPedida(t, {});
+});
+
+test('area_consulta_401_mantem_loja_pedida', async (t) => {
+  await falhaMantemLojaPedida(t, erroHttp(401));
+});
+
+test('area_consulta_lenta_mantem_loja_pedida', async (t) => {
+  const fake = await falhaMantemLojaPedida(t, erroTimeout());
+  assert.deepEqual(fake.de('/user/stores')[0].opcoes, { timeout: 5000 });
+});
+
+test('area_nao_pede_nada_da_loja_obsoleta_antes_de_decidir', async (t) => {
+  limpar(t);
+  sessao(600007);
+  let responder;
+  const fake = apiFalsa({ lojas: new Promise((resolve) => { responder = resolve; }) });
+  renderApp('/area-cliente?store_id=600007');
+
+  assert.ok(await screen.findByRole('status'));
+  await new Promise((resolve) => { setTimeout(resolve, 50); });
+  assert.deepEqual(fake.chamadas.map((c) => c.url), ['/user/stores']);
+
+  responder([600004]);
+  await areaDaLoja(600004);
+  await waitFor(() => assert.equal(fake.de('/area-cliente/access').length, 1));
+  assert.equal(JSON.stringify(fake.chamadas).includes('600007'), false);
+});
+
+test('area_falha_da_renovacao_mostra_loja_atual', async (t) => {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas: [600004], refresh: erroHttp(403) });
+  renderApp('/area-cliente?store_id=600007');
+
+  await areaDaLoja(600004);
+  assert.deepEqual(fake.catalogos(), ['600004']);
+  assert.equal(localStorage.getItem('authToken'), tokenDaLoja(600007));
+});
+
+test('area_registro_de_acesso_leva_a_loja_atual', async (t) => {
+  limpar(t);
+  sessao(600007);
+  const fake = apiFalsa({ lojas: [600004] });
+  renderApp('/area-cliente?store_id=600007');
+
+  await areaDaLoja(600004);
+  await waitFor(() => assert.equal(fake.de('/area-cliente/access').length, 1));
+  const [acesso] = fake.de('/area-cliente/access');
+  assert.deepEqual(acesso.body, { store_id: 600004 });
+  // O servidor grava a loja do JWT antes da do corpo: o registro tem de sair com o token renovado.
+  assert.equal(acesso.token, tokenDaLoja(600004));
+});
+
+test('login_com_varias_lojas_termina_no_seletor', async (t) => {
+  limpar(t);
+  const fake = apiFalsa({ lojas: [600004, 600006] });
+  renderApp('/login');
+  fireEvent.click(screen.getByText('ENTRAR'));
+
+  await screen.findByText('Loja 600006');
+  assert.equal(ultimaRota, '/selecionar-loja');
+  assert.deepEqual(fake.catalogos(), []);
+});
+
+test('area_primeira_entrada_com_varias_lojas_vai_ao_seletor', async (t) => {
+  limpar(t);
+  sessao(600004);
+  const fake = apiFalsa({ lojas: [600004, 600006] });
+  renderApp(`/area-cliente?email=${encodeURIComponent(EMAIL)}&store_id=600004`);
+
+  await screen.findByText('Loja 600006');
+  assert.ok(screen.getByText('Loja 600004'));
+  assert.equal(ultimaRota, '/selecionar-loja');
+  assert.deepEqual(fake.catalogos(), []);
+});
+
+test('area_primeira_entrada_sem_loja_na_url_vai_ao_seletor', async (t) => {
+  limpar(t);
+  sessao(600004);
+  const fake = apiFalsa({ lojas: [600004, 600006] });
+  renderApp('/area-cliente');
+
+  await screen.findByText('Loja 600006');
+  assert.deepEqual(fake.catalogos(), []);
+});
+
+test('area_recarregar_depois_da_escolha_nao_pergunta', async (t) => {
+  limpar(t);
+  sessao(600004);
+  const fake = apiFalsa({ lojas: [600004, 600006] });
+  const app = await escolherNoSeletor(600006, '/area-cliente?store_id=600004');
+  assert.equal(ultimaRota, '/area-cliente?store_id=600006');
+  app.unmount();
+  rotas = [];
+  fake.chamadas.length = 0;
+
+  renderApp('/area-cliente?store_id=600006');
+  await areaDaLoja(600006);
+  assert.deepEqual(rotas, ['/area-cliente?store_id=600006']);
+  assert.deepEqual(fake.catalogos(), ['600006']);
+  assert.equal(fake.de('/auth/refresh').length, 0);
+});
+
+test('area_volta_sem_loja_na_url_depois_da_escolha_nao_pergunta', async (t) => {
+  limpar(t);
+  sessao(600004);
+  apiFalsa({ lojas: [600004, 600006] });
+  const app = await escolherNoSeletor(600006, '/area-cliente?store_id=600004');
+  app.unmount();
+  rotas = [];
+
+  renderApp('/access/ps2');
+  fireEvent.click(screen.getByText('VOLTAR DO PRODUTO'));
+  await areaDaLoja(600006);
+  assert.equal(passouPeloSeletor(), false);
+});
+
+test('sair_encerra_a_visita', async (t) => {
+  limpar(t);
+  sessao(600004);
+  apiFalsa({ lojas: [600004, 600006], lojaDoLogin: 600006 });
+  await escolherNoSeletor(600006, '/area-cliente?store_id=600004');
+
+  fireEvent.click(screen.getByText('Sair'));
+  await screen.findByText(/TELA DE LOGIN/);
+  fireEvent.click(screen.getByText('ENTRAR'));
+  await screen.findByText('Loja 600004');
+  assert.equal(ultimaRota, '/selecionar-loja');
+});
+
+test('escolha_de_outra_conta_nao_vale_na_visita', async (t) => {
+  limpar(t);
+  sessao(600004);
+  const fake = apiFalsa({ lojas: [600004, 600006] });
+  const app = await escolherNoSeletor(600006, '/area-cliente?store_id=600004');
+  app.unmount();
+  fake.chamadas.length = 0;
+
+  // Outra conta entrou por outra aba: o localStorage muda, o sessionStorage desta aba não.
+  sessao(600006, 'outra@teste.com');
+  renderApp('/area-cliente?store_id=600006');
+  await screen.findByText('Loja 600004');
+  assert.deepEqual(fake.catalogos(), []);
 });
