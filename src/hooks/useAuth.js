@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '@/services/api';
 import { storeUser, clearAuth, getStoredUser, getPersistedStoreId, persistStoreId, getSafeRedirectUrl } from '@/utils/auth';
 import { logApiError } from '@/utils/logError';
+import { consultarLojasAtuais, resolverLojaDaEntrada } from '@/utils/lojaDaEntrada';
 
 /**
  * Hook de autenticação.
@@ -42,16 +43,12 @@ export function useAuth() {
 
         // Revalidate the login response against the current grants. This also
         // protects clients while an older backend still echoes a stale store_id.
-        try {
-          const storesResponse = await api.get('/user/stores');
-          const currentStoreIds = (storesResponse.data || []).map((store) => Number(store.id));
-          if (!currentStoreIds.includes(Number(canonicalStoreId))) {
-            canonicalStoreId = currentStoreIds.length === 1 ? currentStoreIds[0] : null;
-            userData = { ...userData, storeId: canonicalStoreId };
-            storeUser(userData, response.data.token);
-          }
-        } catch {
-          // The backend login response remains the fallback if this check is unavailable.
+        // `manter`/`desconhecida`: the backend login response stands.
+        const { acao, loja } = resolverLojaDaEntrada(canonicalStoreId, await consultarLojasAtuais());
+        if (acao !== 'manter' && acao !== 'desconhecida') {
+          canonicalStoreId = acao === 'trocar' ? loja : null;
+          userData = { ...userData, storeId: canonicalStoreId };
+          storeUser(userData, response.data.token);
         }
 
                 if (redirectUrl) {
