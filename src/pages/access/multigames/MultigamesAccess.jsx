@@ -31,6 +31,7 @@ import {
   SupportStrip,
 } from '../components/DeliveryBlocks';
 import {
+  MULTIGAMES_ANDROID_VIDEO,
   MULTIGAMES_DEVICES,
   MULTIGAMES_PC_VIDEOS,
   MULTIGAMES_SECONDARY_DEVICES,
@@ -121,8 +122,9 @@ function MultigamesPcDeliveryStep({ userEmail, isMobile }) {
 }
 
 /* ── Entrega 2: Celular ou Tablet Android ── */
-function MultigamesAndroidDeliveryStep({ hasPs2Access }) {
+function MultigamesAndroidDeliveryStep({ hasPs2Access, userEmail }) {
   const [show32Bit, setShow32Bit] = useState(false);
+  const [playingVideo, setPlayingVideo] = useState(false);
 
   return (
     <section
@@ -176,8 +178,16 @@ function MultigamesAndroidDeliveryStep({ hasPs2Access }) {
               2
             </span>
             <span className="text-sm text-slate-100">
-              Abra o app — <strong>não precisa de login nem senha</strong>! Ele já abre direto nas
-              capas dos jogos.
+              Abra o app e entre com o <strong>mesmo e-mail e senha desta página</strong> (só na
+              primeira vez!)
+              {userEmail ? (
+                <span
+                  data-testid="android-logged-email-hint"
+                  className="block text-xs text-cyan-300 mt-0.5"
+                >
+                  Seu e-mail de acesso: <strong>{userEmail}</strong>
+                </span>
+              ) : null}
             </span>
           </li>
 
@@ -186,11 +196,27 @@ function MultigamesAndroidDeliveryStep({ hasPs2Access }) {
               3
             </span>
             <span className="text-sm text-slate-100">
-              Escolha o console em <strong>Catálogo</strong> ou use a <strong>Busca</strong>, toque
-              em <strong>Baixar</strong> e jogue pela aba <strong>Jogos salvos</strong>.
+              Escolha o console em <strong>Sistemas</strong> ou use a lupa <strong>Buscar</strong>,
+              toque em <strong>Salvar</strong> e jogue pela aba <strong>Jogos salvos</strong>.
             </span>
           </li>
         </ol>
+
+        <div data-testid="android-tutorial-video" className="pt-2 border-t border-white/10 space-y-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
+              Tutorial completo em vídeo
+            </p>
+            <p className="text-xs text-slate-400">
+              Assista abaixo do zero até jogar em tela cheia e ativar o Modo HD no celular:
+            </p>
+          </div>
+          <PcVideoCard
+            video={MULTIGAMES_ANDROID_VIDEO}
+            isPlaying={playingVideo}
+            onPlay={() => setPlayingVideo(true)}
+          />
+        </div>
 
         {hasPs2Access && (
           <div
@@ -409,8 +435,9 @@ function TvBoxSmartTvDeliveryStep() {
               3
             </span>
             <span className="text-sm text-slate-100">
-              Abra o <strong>Retro Game System</strong> — <strong>não precisa de login</strong>! Ele
-              já abre direto nos jogos.
+              Abra o <strong>Retro Game System</strong> — se pedir conta, entre com o{' '}
+              <strong>mesmo e-mail e senha desta página</strong> ou use o <strong>QR Code</strong>{' '}
+              pelo celular (só na primeira vez).
             </span>
           </li>
         </ol>
@@ -1471,7 +1498,10 @@ export function MultigamesAccess({ forceMobile } = {}) {
             )}
 
             {activeView === 'android' && (
-              <MultigamesAndroidDeliveryStep hasPs2Access={hasPs2Access} />
+              <MultigamesAndroidDeliveryStep
+                hasPs2Access={hasPs2Access}
+                userEmail={user?.email}
+              />
             )}
 
             {activeView === 'tvbox_smarttv' && <TvBoxSmartTvDeliveryStep />}

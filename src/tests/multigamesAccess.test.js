@@ -10,6 +10,7 @@ import { ProtectedRoute } from '../components/ProtectedRoute.jsx';
 import { ProductCard, resolveInternalAccessRoute } from '../components/ProductCard.jsx';
 import { MultigamesAccess } from '../pages/access/multigames/MultigamesAccess.jsx';
 import {
+  MULTIGAMES_ANDROID_VIDEO,
   MULTIGAMES_PC_VIDEOS,
   MULTIGAMES_TIZEN_VIDEO,
   MULTIGAMES_URLS,
@@ -380,7 +381,21 @@ test('test_android_expoe_apps_e_condiciona_ps2_ao_direito', async (t) => {
     screen.getByTestId('cta-android-retro-arm64').getAttribute('href'),
     MULTIGAMES_URLS.androidRetroArm64Apk,
   );
-  assert.ok(screen.getByTestId('panel-android').textContent.includes('não precisa de login nem senha'));
+  assert.ok(MULTIGAMES_URLS.androidRetroArm64Apk.endsWith('retro-game-system-conta-arm64.apk'));
+  assert.ok(MULTIGAMES_URLS.androidRetroArmv7Apk.endsWith('retro-game-system-conta-armv7.apk'));
+  assert.ok(
+    screen.getByTestId('panel-android').textContent.includes('mesmo e-mail e senha desta página'),
+  );
+  assert.ok(
+    screen.getByTestId('android-logged-email-hint').textContent.includes('sem.ps2@test.com'),
+  );
+  assert.ok(screen.getByTestId('android-tutorial-video'));
+  const androidPoster = screen.getByTestId('video-poster-android-main');
+  assert.equal(screen.queryByTestId('video-player-android-main'), null);
+  fireEvent.click(androidPoster);
+  const androidPlayer = screen.getByTestId('video-player-android-main');
+  assert.equal(androidPlayer.getAttribute('src'), MULTIGAMES_ANDROID_VIDEO.src);
+  assert.equal(androidPlayer.getAttribute('poster'), MULTIGAMES_ANDROID_VIDEO.poster);
   assert.equal(screen.queryByTestId('android-ps2-section'), null);
   fireEvent.click(screen.getByTestId('toggle-android-32bit'));
   assert.equal(
@@ -427,7 +442,9 @@ test('test_tvbox_destaca_downloader_e_armv7', async (t) => {
     screen.getByTestId('cta-tvbox-armv7').getAttribute('href'),
     MULTIGAMES_URLS.androidRetroArmv7Apk,
   );
-  assert.ok(screen.getByTestId('panel-tvbox-smarttv').textContent.includes('não precisa de login'));
+  assert.ok(
+    screen.getByTestId('panel-tvbox-smarttv').textContent.includes('mesmo e-mail e senha desta página'),
+  );
   assert.ok(screen.getByTestId('tvbox-hardware-notice').textContent.includes('Atari até PS1/N64'));
   assert.ok(screen.getByTestId('tv-samsung-tizen-guide'));
   assert.equal(

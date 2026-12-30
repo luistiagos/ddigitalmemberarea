@@ -30,11 +30,15 @@ export const MULTIGAMES_URLS = Object.freeze({
   pcVideoTipsPoster:
     'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-multigames-pc-dicas-controles-espaco.jpg?v=20261216',
 
-  // Celular / Tablet Android e Smart TV / TV Box
+  // Celular / Tablet Android e Smart TV / TV Box (edicao com conta)
   androidRetroArm64Apk:
-    'https://versions.digitalstoregames.com/RetroGameSystem/retro-game-system-arm64.apk',
+    'https://versions.digitalstoregames.com/RetroGameSystem/retro-game-system-conta-arm64.apk',
   androidRetroArmv7Apk:
-    'https://versions.digitalstoregames.com/RetroGameSystem/retro-game-system-armv7.apk',
+    'https://versions.digitalstoregames.com/RetroGameSystem/retro-game-system-conta-armv7.apk',
+  androidVideoMp4:
+    'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-retro-game-system-celular-android.mp4?v=20261229',
+  androidVideoPoster:
+    'https://emulators.digitalstoregames.com/guias/multigames/videos/tutorial-retro-game-system-celular-android.jpg?v=20261229',
   androidPs2Apk: 'https://versions.digitalstoregames.com/rgs/ps2fork/retrosystem-ps2.apk',
   tvDownloaderCode: '2835763',
   tizenPlayWeb: PLAY_WEB_URL,
@@ -106,6 +110,20 @@ export const MULTIGAMES_PC_VIDEOS = Object.freeze([
     ariaLabel: 'Assistir vídeo 2: Controles, teclado, 2 jogadores e espaço em disco (2:35 min)',
   },
 ]);
+
+export const MULTIGAMES_ANDROID_VIDEO = Object.freeze({
+  id: 'android-main',
+  isPrimary: true,
+  pill: 'Vídeo Passo a Passo · Celular Android',
+  title: 'Como instalar, entrar na conta, baixar jogos e jogar no celular',
+  description:
+    'Instalar o aplicativo, entrar com seu e-mail e senha, usar em pé ou na horizontal, baixar jogos, salvar progresso, ativar Modo HD e tela cheia (fullscreen).',
+  duration: '5:15 min',
+  src: MULTIGAMES_URLS.androidVideoMp4,
+  poster: MULTIGAMES_URLS.androidVideoPoster,
+  alt: 'Capa do vídeo: Retro Game System no Celular Android — como instalar, entrar na conta, baixar e jogar',
+  ariaLabel: 'Assistir vídeo: Como instalar, entrar na conta, baixar jogos e jogar no celular (5:15 min)',
+});
 
 export const MULTIGAMES_TIZEN_VIDEO = Object.freeze({
   id: 'tv-samsung-tizen',
